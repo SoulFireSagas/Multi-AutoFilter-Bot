@@ -18,8 +18,8 @@ default_verify = {
 }
 
 DEFAULT_AUTO_DELETE_TIMER = 300
-DEFAULT_FS_EXPIRY_TIMER   = 600
-DEFAULT_LINK_TTL = 360
+DEFAULT_FS_EXPIRY_TIMER   = 300
+DEFAULT_LINK_TTL = 300
 
 
 # Settings/admins/fsub docs are cached in memory for this many seconds.
@@ -344,21 +344,13 @@ class SS_BOTZ:
     # ═════════════════════════════════════════════════════════════════
     async def get_del_cfg(self) -> dict:
         doc = await self._get_settings()
-        # the fallbacks keep your existing saved settings working
-        seconds = int(doc.get("del_timer") or doc.get("del_timer_saved") or 0)
-        enabled = doc.get("del_enabled", int(doc.get("del_timer", 0)) > 0)
-        return {"enabled": bool(enabled) and seconds > 0, "seconds": seconds}
+        return {
+            "enabled": bool(doc.get("del_enabled", False)),
+            "seconds": int(doc.get("del_timer", 0)),   # 0 = not set
+        }
 
     async def set_del_timer(self, value: int):
-        enabled = (await self.get_del_cfg())["enabled"]
-        if int(value) > 0:
-            await self._set_settings({"del_timer": int(value), "del_enabled": enabled})
-        else:
-            await self._set_settings({"del_enabled": False})
-
-    async def get_del_timer(self):   # used by start.py: 0 means off
-        cfg = await self.get_del_cfg()
-        return cfg["seconds"] if cfg["enabled"] else 0
+        await self._set_settings({"del_timer": int(value)})
 
     async def toggle_auto_delete(self, enable: bool):
         await self._set_settings({"del_enabled": bool(enable)})
