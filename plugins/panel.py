@@ -625,11 +625,14 @@ async def _fs_premium_panel(client):
 # ═══════════════════════════════════════════════════════════════════════
 async def _bypass_panel(client):
     cfg = await client.db.get_bypass_cfg()
+    ttl, min_s = cfg["token_ttl"], cfg["min_seconds"]
+    min_text = f"<code>{min_s}s</code> ({get_exp_time(min_s)})" if min_s else "<code>Not set</code>"
+
     text = (
-        f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
         f"<b>🛡 Bypass Timings</b> <code>({client.bot_id})</code>\n\n"
-        f"<b>Link validity:</b> <code>{get_exp_time(cfg['token_ttl'])}</code>\n"
-        f"<b>Minimum solve time:</b> <code>{get_exp_time(cfg['min_seconds'])}</code></blockquote>\n\n"
+        f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
+        f"<b>Link validity:</b> <code>{ttl}s</code> ({get_exp_time(ttl)})\n"
+        f"<b>Minimum solve time:</b> {min_text}</blockquote>\n\n"
         "<i>Applies to shortener and verification links.</i>"
     )
     kb = [
