@@ -198,6 +198,9 @@ async def cb_handler(client: Bot, query: CallbackQuery):
         await query.answer(f"✅ {field.replace('_', ' ').title()}: {action.upper()}")
         return await _show(query, client, panel)
 
+    if data == "toggle_bypass_on" and not (await client.db.get_bypass_cfg())["min_seconds"]:
+        return await query.answer("⚠️ Set the Min Time first.", show_alert=True)
+
     # ── 3. "send me a value" prompts ───────────────────────────
     if data in _PROMPTS:
         action, back, prompt = _PROMPTS[data]
