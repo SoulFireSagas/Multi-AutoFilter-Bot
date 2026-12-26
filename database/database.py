@@ -104,9 +104,13 @@ class SS_BOTZ:
         doc = await self._get_settings()
         bp = doc.get("bypass", {})
         return {
+            "enabled": bool(bp.get("enabled", True)),
             "token_ttl": int(bp.get("token_ttl", SHORT_TOKEN_TTL)),
             "min_seconds": int(bp.get("min_seconds", MIN_TOKEN_SECONDS)),
         }
+
+    async def toggle_bypass(self, enable: bool):
+        await self._set_settings({"bypass.enabled": bool(enable)})
 
     async def set_bypass_ttl(self, seconds: int):
         await self._set_settings({"bypass.token_ttl": int(seconds)})
