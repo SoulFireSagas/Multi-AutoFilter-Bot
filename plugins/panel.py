@@ -338,24 +338,18 @@ async def _verification_panel(client):
 #  AUTO-DELETE
 # ═══════════════════════════════════════════════════════════════════════
 async def _autodel_panel(client):
-    on = await client.db.get_auto_delete_status()
-    t = await client.db.get_del_timer()
-    saved = await client.db.get_del_timer_saved()
-    detail = (
-        f"✅ ON — deleted after <b>{t}s</b> ({get_exp_time(t)})."
-        if on else
-        f"❌ OFF — never deleted.\n   <i>Saved: {saved}s ({get_exp_time(saved)})</i>"
-    )
+    cfg = await client.db.get_del_cfg()
+    on, t = cfg["enabled"], cfg["seconds"]
+    timer = f"<code>{t}s</code> ({get_exp_time(t)})" if t else "<code>Not set</code>"
     text = (
         f"<b>⏱ Aᴜᴛᴏ-Dᴇʟᴇᴛᴇ</b>\n\n"
         f"<blockquote><b>Sᴛᴀᴛᴜs:</b> {mark(on)}\n"
-        f"<b>Tɪᴍᴇʀ:</b> <code>{t}s</code> (<code>{get_exp_time(t)}</code>)</blockquote>\n\n"
-        f"{detail}\n<b>Rᴀɴɢᴇ:</b> <code>60s</code>–<code>79200s</code>"
+        f"<b>Tɪᴍᴇʀ:</b> {timer}</blockquote>\n\n"
+        "<b>Rᴀɴɢᴇ:</b> <code>60s</code>–<code>79200s</code>"
     )
     kb = [
-        [InlineKeyboardButton(
-            "❌ Oꜰꜰ" if on else "✅ Oɴ",
-            callback_data=f"toggle_auto_delete_{'off' if on else 'on'}"),
+        [InlineKeyboardButton("❌ Oꜰꜰ" if on else "✅ Oɴ",
+                              callback_data=f"toggle_auto_delete_{'off' if on else 'on'}"),
          InlineKeyboardButton("✏️ Tɪᴍᴇ", callback_data="p_dlt_set")],
         [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="settings")],
     ]
@@ -898,6 +892,13 @@ async def _is_protected(client, uid):                       # per-bot ban skip r
     return (uid == OWNER_ID or await client.db.admin_exist(uid)
             or await client.db.ban_user_exist(uid))
 
+async def _h_dlt_set(client, message, text, extra):
+    n = _try_int(text)
+    if n is None or not 60 <= n <= 79200:
+        return False, "❌ Send 60–79200 seconds.", "p_autodel"
+    await client.db.set_del_timer(n)
+    return True, f"✅ Delete time: <code>{n}s</code>.", "p_autodel"
+
 
 _PENDING = {
     "admin_add":   _h_admin_add,
@@ -909,8 +910,7 @@ _PENDING = {
     "vry_api":     _api_url("get_verification_cfg", "set_verification_cfg", "p_verification", "Verification"),
     "vry_tut":     _tutorial("get_verification_cfg", "set_verification_cfg", "p_verification", "Verification"),
     "vry_exp":     _h_vry_exp,
-    "dlt_set":     _timer("set_del_timer", "p_autodel",
-                          lambda n: f"✅ Auto-delete {'ON' if n else 'OFF'} — <code>{n}s</code>."),
+    "dlt_set":     _h_dlt_set,
     "fs_set":      _timer("set_fs_timer", "p_fsub",
                           lambda n: "✅ F-S link expiry: " + (f"{n}s" if n else "never expire") + "."),
     "prem_url":    _h_prem_url,
