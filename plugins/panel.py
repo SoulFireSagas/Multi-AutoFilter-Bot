@@ -160,9 +160,10 @@ async def build_main_panel(client):
          InlineKeyboardButton("📄 Txᴛ",   callback_data="p_text"),
          InlineKeyboardButton("📊 Sᴛᴀᴛs", callback_data="p_stats")],
         [InlineKeyboardButton(
-            f"🛡 Pʀᴏᴛ: {mark(protect_on)}",
+            f"🛡 : {mark(protect_on)}",
             callback_data=f"toggle_protect_{'off' if protect_on else 'on'}"),
-         InlineKeyboardButton("✖ Cʟᴏsᴇ", callback_data="close")],
+         InlineKeyboardButton("🛡 Bypass", callback_data="p_bypass")],
+        [InlineKeyboardButton("✖ Cʟᴏsᴇ", callback_data="close")],
     ]
     return text, InlineKeyboardMarkup(kb)
 
@@ -620,6 +621,46 @@ async def _fs_premium_panel(client):
 
 
 # ═══════════════════════════════════════════════════════════════════════
+#  BYPASS detector and stoper
+# ═══════════════════════════════════════════════════════════════════════
+async def _bypass_panel(client):
+    cfg = await client.db.get_bypass_cfg()
+    text = (
+        f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
+        f"<b>🛡 Bypass Timings</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>Link validity:</b> <code>{get_exp_time(cfg['token_ttl'])}</code>\n"
+        f"<b>Minimum solve time:</b> <code>{get_exp_time(cfg['min_seconds'])}</code></blockquote>\n\n"
+        "<i>Applies to shortener and verification links.</i>"
+    )
+    kb = [
+        [InlineKeyboardButton("❌ Off" if cfg["enabled"] else "✅ On",
+                              callback_data=f"toggle_bypass_{'off' if cfg['enabled'] else 'on'}")],
+        [InlineKeyboardButton("⏳ Validity", callback_data="p_bypass_ttl"),
+         InlineKeyboardButton("⚡ Min Time", callback_data="p_bypass_min")],
+        [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="settings")],
+    ]
+    return text, InlineKeyboardMarkup(kb)
+
+
+async def _h_bypass_ttl(client, message, text, extra):
+    n = _try_int(text)
+    cfg = await client.db.get_bypass_cfg()
+    if n is None or not (60 <= n <= 86400) or n <= cfg["min_seconds"]:
+        return False, "❌ Send 60–86400, higher than the minimum time.", "p_bypass"
+    await client.db.set_bypass_ttl(n)
+    return True, f"✅ Link validity: <code>{n}s</code>.", "p_bypass"
+
+
+async def _h_bypass_min(client, message, text, extra):
+    n = _try_int(text)
+    cfg = await client.db.get_bypass_cfg()
+    if n is None or n < 0 or n >= cfg["token_ttl"]:
+        return False, "❌ Send 0 or more, lower than the link validity.", "p_bypass"
+    await client.db.set_bypass_min_seconds(n)
+    return True, f"✅ Minimum solve time: <code>{n}s</code>.", "p_bypass"
+
+
+# ═══════════════════════════════════════════════════════════════════════
 #  HELPERS for global-ban skip logic (M6)
 # ═══════════════════════════════════════════════════════════════════════
 async def _is_privileged_anywhere(user_id: int) -> bool:
@@ -897,6 +938,8 @@ _PENDING = {
     "prem_rm":    _prem_remove(lambda c, u: c.prem.is_premium_user(u),
                                lambda c, u: c.prem.remove_premium(u), "p_premium", "Premium"),
     "fs_prem_rm": _prem_remove(None, lambda c, u: global_remove_premium(u), "fs_prem", "Global"),
+    "bypass_ttl": _h_bypass_ttl,
+    "bypass_min": _h_bypass_min,
 }
 
 
@@ -929,6 +972,8 @@ _PANELS = {
     "fs_admin":       _fs_admins_panel,
     "fs_ban":         _fs_bans_panel,
     "fs_prem":        _fs_premium_panel,
+    "p_bypass": _bypass_panel,
+
 }
 _PANEL_PREFIXES = {                      # prefix -> panel(client, suffix)
     "p_pic_detail_": _photo_detail_panel,
