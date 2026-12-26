@@ -26,6 +26,18 @@ def _listen_port() -> int:
     except (TypeError, ValueError):
         return 8080
 
+MAX_DELETE_RETRIES = 3
+
+async def _requeue(b, batch):
+    attempts = batch.get("attempts", 0) + 1
+    if attempts > MAX_DELETE_RETRIES:
+        _log.warning(f"[{b.bot_id}] giving up delete for chat {batch['chat_id']}")
+        return
+    try:
+        await b.db.add_autodel(batch["chat_id"], batch["ids"], 60, attempts)
+    except Exception as e:
+        _log.warning(f"[{b.bot_id}] requeue failed: {e}")
+
 
 async def _autodel_worker(bots: list[Bot], stop_event: asyncio.Event):
     """Processes persisted auto-delete batches across active bots every 5s."""
@@ -53,19 +65,9 @@ async def _autodel_worker(bots: list[Bot], stop_event: asyncio.Event):
                         try:
                             await b.delete_messages(chat_id=chat_id, message_ids=msg_ids)
                         except Exception:
-                            # M1 FIX: re-queue a failure instead of dropping it forever
-                            try:
-                                delay = 60
-                                await b.db.add_autodel(chat_id, msg_ids, delay)
-                            except Exception:
-                                pass
+                            await _requeue(b, batch)
                     except Exception:
-                        # M1 FIX: re-queue non-FloodWait failures too
-                        try:
-                            delay = 60
-                            await b.db.add_autodel(chat_id, msg_ids, delay)
-                        except Exception:
-                            pass
+                        await _requeue(b, batch)
             except Exception as e:
                 _log.warning(f"[{b.bot_id}] autodel tick error: {e}")
 
