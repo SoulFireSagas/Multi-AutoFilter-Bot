@@ -10,7 +10,6 @@ from pyrogram.enums import ParseMode
 from config import (
     APP_ID, API_HASH, TG_BOT_WORKERS, OWNER_ID,
     DB_URI, DB_NAME, LOGGER, BOTS, _DEFAULTS,
-    SHORT_TOKEN_TTL, MIN_TOKEN_SECONDS,
 )
 from database.database import SS_BOTZ
 from database.db_premium import PremiumDB
@@ -62,16 +61,8 @@ class Bot(Client):
         self._cfg = cfg
 
     # ═════════════════════════════════════════════════════════════════
-    #  DYNAMIC BRANDING & BYPASS HELPERS
+    #  DYNAMIC BRANDING 
     # ═════════════════════════════════════════════════════════════════
-    async def get_bypass_cfg(self) -> dict:
-        try:
-            return await self.db.get_bypass_cfg()
-        except Exception:
-            return {
-                "token_ttl": SHORT_TOKEN_TTL,
-                "min_seconds": MIN_TOKEN_SECONDS,
-            }
 
     async def resolve_media(self, key: str) -> tuple[str, str | None]:
         fallback = self._cfg.get(key) or _DEFAULTS.get(key, "")
