@@ -50,8 +50,7 @@ _PROMPTS = {
     "fs_admin_add":  ("fs_admin_add","fs_admin",      "<b>👤 Aᴅᴅ Gʟᴏʙᴀʟ Aᴅᴍɪɴ</b>\n\nSend user ID."),
     "fs_ban_add":    ("fs_ban_add",  "fs_ban",        "<b>➕ Gʟᴏʙᴀʟ Bᴀɴ</b>\n\nSend user ID(s), space-separated."),
     "fs_prem_add":   ("fs_prem_add", "fs_prem",       "<b>💎 Aᴅᴅ Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ</b>\n\nSend: <code>user_id value unit</code> (s/m/h/d/y)"),
-    "p_bypass_ttl": ("bypass_ttl", "p_bypass", "<b>⏳ Link Validity</b>\n\nSend seconds (e.g. <code>1800</code>)."),
-    "p_bypass_min": ("bypass_min", "p_bypass", "<b>⚡ Minimum Solve Time</b>\n\nSend seconds (e.g. <code>15</code>)."),
+    "p_bypass_set": ("bypass_set", "p_bypass", "<b>⏱ Set Bypass Timings</b>\n\nSend: <code>validity | min_time</code> in seconds\nEx: <code>1800 | 15</code>"),
     "bypass": ("toggle_bypass", "p_bypass"),
 }
 
