@@ -122,10 +122,6 @@ DB_NAME       = os.environ.get("DATABASE_NAME", "ALYA-ARC")
 BAN_SUPPORT    = os.environ.get("BAN_SUPPORT", "https://t.me/AdultsArcBot")
 TG_BOT_WORKERS = _int("TG_BOT_WORKERS", 20)
 
-# M3: defaults now match the documented values (1800 s / 15 s)
-SHORT_TOKEN_TTL   = _int("SHORT_TOKEN_TTL", 1800)   # seconds a token stays valid
-MIN_TOKEN_SECONDS = _int("MIN_TOKEN_SECONDS", 15)   # earliest a token may be redeemed
-
 # main.py refuses to start while any of these is empty
 REQUIRED_SETTINGS = {
     "APP_ID": APP_ID,
