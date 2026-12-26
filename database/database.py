@@ -5,7 +5,6 @@ import logging
 from database.mongo import get_client
 from config import (
     DB_URI, DB_NAME, _DEFAULTS, MEDIA_KEYS, TEXT_KEYS,
-    SHORT_TOKEN_TTL, MIN_TOKEN_SECONDS,
 )
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -20,6 +19,8 @@ default_verify = {
 
 DEFAULT_AUTO_DELETE_TIMER = 300
 DEFAULT_FS_EXPIRY_TIMER   = 600
+DEFAULT_LINK_TTL = 360
+
 
 # Settings/admins/fsub docs are cached in memory for this many seconds.
 # Every write through this class clears the cache immediately.
@@ -103,10 +104,11 @@ class SS_BOTZ:
     async def get_bypass_cfg(self) -> dict:
         doc = await self._get_settings()
         bp = doc.get("bypass", {})
+        min_seconds = int(bp.get("min_seconds", 0))   # 0 = not set
         return {
-            "enabled": bool(bp.get("enabled", True)),
-            "token_ttl": int(bp.get("token_ttl", SHORT_TOKEN_TTL)),
-            "min_seconds": int(bp.get("min_seconds", MIN_TOKEN_SECONDS)),
+            "enabled": bool(bp.get("enabled", False)) and min_seconds > 0,
+            "token_ttl": int(bp.get("token_ttl", DEFAULT_LINK_TTL)),
+            "min_seconds": min_seconds,
         }
 
     async def toggle_bypass(self, enable: bool):
