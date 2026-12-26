@@ -43,7 +43,7 @@ _PROMPTS = {
     "p_vry_tut":     ("vry_tut",     "p_verification","<b>✏️ Sᴇᴛ Tᴜᴛᴏʀɪᴀʟ</b>\n\nSend tutorial URL."),
     "p_vry_exp":     ("vry_exp",     "p_verification","<b>⏱ Sᴇᴛ Vᴇʀɪꜰʏ Exᴘɪʀʏ</b>\n\nSend seconds (e.g. <code>3600</code>)."),
     "p_fs_set":      ("fs_set",      "p_fsub",        "<b>⏱ Sᴇᴛ F-S Exᴘɪʀʏ</b>\n\nSend seconds (<code>60</code>–<code>79200</code>, <code>0</code> = off)."),
-    "p_dlt_set":     ("dlt_set",     "p_autodel",     "<b>⏱ Sᴇᴛ Aᴜᴛᴏ-Dᴇʟ Tɪᴍᴇ</b>\n\nSend seconds (<code>60</code>–<code>79200</code>, <code>0</code> = off)."),
+    "p_dlt_set":     ("dlt_set",     "p_autodel",     "<b>⏱ Sᴇᴛ Aᴜᴛᴏ-Dᴇʟ Tɪᴍᴇ</b>\n\nSend seconds (<code>60</code>–<code>79200</code>)."),
     "p_prem_url":    ("prem_url",    "p_premium",     "<b>✏️ Sᴇᴛ Bᴜʏ URL</b>\n\nSend URL (http(s):// or tg://)."),
     "p_ban_add":     ("ban_add",     "p_bans",        "<b>➕ Bᴀɴ</b>\n\nSend user ID(s), space-separated."),
     "p_prem_add":    ("prem_add",    "p_premium",     "<b>💎 Aᴅᴅ Pʀᴇᴍɪᴜᴍ</b>\n\nSend: <code>user_id value unit</code> (s/m/h/d/y)\n<b>Ex:</b> <code>123456789 30 d</code>"),
