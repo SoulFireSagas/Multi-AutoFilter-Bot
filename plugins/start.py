@@ -316,7 +316,8 @@ async def _deliver_from_param(client, message, kind, value,
 
 async def _deliver_files(client: Bot, message: Message, code: str):
     user_id = message.from_user.id
-    file_auto_del = await client.db.get_del_timer()
+    del_cfg = await client.db.get_del_cfg()
+    file_auto_del = del_cfg["seconds"] if del_cfg["enabled"] else 0
 
     try:
         string = await decode(code)
