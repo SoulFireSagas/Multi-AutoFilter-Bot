@@ -200,6 +200,9 @@ async def cb_handler(client: Bot, query: CallbackQuery):
     if data == "toggle_bypass_on" and not (await client.db.get_bypass_cfg())["min_seconds"]:
         return await query.answer("⚠️ Set the Min Time first.", show_alert=True)
 
+    if data == "toggle_auto_delete_on" and not (await client.db.get_del_cfg())["seconds"]:
+        return await query.answer("⚠️ Set the delete time first.", show_alert=True)
+
     # ── 3. "send me a value" prompts ───────────────────────────
     if data in _PROMPTS:
         action, back, prompt = _PROMPTS[data]
