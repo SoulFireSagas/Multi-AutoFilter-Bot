@@ -26,7 +26,7 @@ def _listen_port() -> int:
     except (TypeError, ValueError):
         return 8080
 
-MAX_DELETE_RETRIES = 3
+MAX_DELETE_RETRIES = 2 # first normal try. if that was not working it try 2 times. still doesn't work it ignore and delete the doc
 
 async def _requeue(b, batch):
     attempts = batch.get("attempts", 0) + 1
