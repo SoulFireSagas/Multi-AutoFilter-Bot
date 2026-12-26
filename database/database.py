@@ -400,11 +400,12 @@ class SS_BOTZ:
     # ═════════════════════════════════════════════════════════════════
     #  AUTO-DELETE QUEUE  (persisted — survives restarts / sleep)
     # ═════════════════════════════════════════════════════════════════
-    async def add_autodel(self, chat_id: int, ids: list, delay: int):
+    async def add_autodel(self, chat_id: int, ids: list, delay: int, attempts: int = 0):
         await self.autodel.insert_one({
             "chat_id": int(chat_id),
             "ids": [int(i) for i in ids],
             "due": time.time() + int(delay),
+            "attempts": attempts,
         })
 
     async def pop_due_autodel(self, limit: int = 100):
