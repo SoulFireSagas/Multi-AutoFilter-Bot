@@ -36,14 +36,7 @@ BYPASS_MSG = (
     "<blockquote>ʏᴏᴜʀ ʟɪɴᴋs ᴜsᴇ ᴛɪᴍᴇʀ ʏᴏᴜ ᴀʀᴇ ᴛʀʏɪɴɢ ᴛᴏ ʙʏᴘᴀss ʏᴏᴜʀ ᴏᴡɴ ʟɪɴᴋs ᴛᴏ ᴏᴘᴇɴ ᴏᴜʀ ᴡᴇʙsɪᴛᴇ 🥸🕵️\n\n"
     "ᴏᴘᴇɴ ʏᴏᴜʀ ɢᴏᴏᴅ ᴏɴ ᴀɴᴅ sᴏʟᴠᴇ ɪᴛ ᴀɴᴀʏ, ᴀɴᴅ ᴛʀɪᴛ ʏᴏᴜ ʟᴀsᴛ sᴏʟᴠᴇ ɪᴛ ᴀɴᴀʏ !! 🌡💳</blockquote></b>"
 )
-INVALID_TOKEN_MSG = (
-    "<b>❌ ɪɴᴠᴀʟɪᴅ ᴏʀ ᴀʟʀᴇᴀᴅʏ ᴜsᴇᴅ ʟɪɴᴋ</b>\n\n"
-    "<i>ᴘʟᴇᴀsᴇ ᴏᴘᴇɴ ᴛʜᴇ ʟɪɴᴋ ᴀɢᴀɪɴ ɪғ ʟɪɴᴋ ᴀɴ ᴀᴅs ᴏɴ ᴀʟʟ ᴄᴏᴍᴘʟᴇᴛᴇ ᴛʜᴇ sᴛᴇᴘ ᴜsᴇ ᴍᴀɴᴜᴀʟʟʏ.</i>"
-)
-EXPIRED_TOKEN_MSG = (
-    "<b>⌛ ʟɪɴᴋ ᴇxᴘɪʀᴇᴅ</b>\n\n"
-    "<i>ᴛʜᴏᴜɢʜ ʟɪɴᴋ ᴇxᴘɪʀᴇᴅ. ᴘʟᴇᴀsᴇ /start ᴛᴏ ɢᴇᴛ ᴀ ғʀᴇsʜ ʟɪɴᴋ.</i>"
-)
+GONE_TOKEN_MSG = "<b>⌛ This link is already used or expired.</b>\n\n<i>Open your file link again to get a new one.</i>"
 
 
 def _parse_param(param):
@@ -213,7 +206,7 @@ async def start_command(client: Bot, message: Message):
 
     bypass_cfg = await client.get_bypass_cfg()
     token_ttl = int(bypass_cfg["token_ttl"])
-    min_seconds = int(bypass_cfg["min_seconds"])
+    min_seconds = int(bypass_cfg["min_seconds"]) if bypass_cfg.get("enabled", True) else 0
 
     # ── H4 FIX: legacy yu3elk links are re-gated, never delivered ──
     if kind == "legacy":
@@ -234,12 +227,14 @@ async def start_command(client: Bot, message: Message):
             if kind == "verify":
                 stored = verify.get("verify_token") or ""
                 if not value or not stored or stored != value:
-                    return await message.reply(INVALID_TOKEN_MSG, quote=True)
+                    return await message.reply(GONE_TOKEN_MSG, quote=True)
                 token_time = float(verify.get("token_time") or 0)
                 if token_time:
                     age = time.time() - token_time
                     if age > token_ttl:
-                        return await message.reply(EXPIRED_TOKEN_MSG, quote=True)
+                        verify.update({"verify_token": "", "token_time": 0, "verify_payload": ""})
+                        await client.db.db_update_verify_status(user_id, verify)
+                        return await message.reply(GONE_TOKEN_MSG, quote=True)
                     if age < min_seconds:
                         return await message.reply(BYPASS_MSG, quote=True)
 
@@ -290,10 +285,8 @@ async def _deliver_from_param(client, message, kind, value,
             code, redeemed = tok_code, True
         elif status == "too_fast":
             return await message.reply(BYPASS_MSG, quote=True)
-        elif status == "expired":
-            return await message.reply(EXPIRED_TOKEN_MSG, quote=True)
         else:
-            return await message.reply(INVALID_TOKEN_MSG, quote=True)
+            return await message.reply(GONE_TOKEN_MSG, quote=True)
 
     if not code:
         start_tpl = await client.resolve_text("start_msg")
