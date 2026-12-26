@@ -340,36 +340,32 @@ class SS_BOTZ:
         return await self.channel_exist(channel_id)
 
     # ═════════════════════════════════════════════════════════════════
-    #  TIMERS  (auto-delete + fsub expiry)
+    #  AUTO-DELETE TIMER
     # ═════════════════════════════════════════════════════════════════
+    async def get_del_cfg(self) -> dict:
+        doc = await self._get_settings()
+        # the fallbacks keep your existing saved settings working
+        seconds = int(doc.get("del_timer") or doc.get("del_timer_saved") or 0)
+        enabled = doc.get("del_enabled", int(doc.get("del_timer", 0)) > 0)
+        return {"enabled": bool(enabled) and seconds > 0, "seconds": seconds}
+
     async def set_del_timer(self, value: int):
-        value = int(value)
-        patch = {"del_timer": value}
-        if value > 0:
-            patch["del_timer_saved"] = value
-        await self._set_settings(patch)
+        enabled = (await self.get_del_cfg())["enabled"]
+        if int(value) > 0:
+            await self._set_settings({"del_timer": int(value), "del_enabled": enabled})
+        else:
+            await self._set_settings({"del_enabled": False})
 
-    async def get_del_timer(self):
-        doc = await self._get_settings()
-        return int(doc.get("del_timer", 0))
-
-    async def get_del_timer_saved(self):
-        doc = await self._get_settings()
-        return int(doc.get("del_timer_saved", DEFAULT_AUTO_DELETE_TIMER))
-
-    async def get_auto_delete_status(self):
-        return (await self.get_del_timer()) > 0
+    async def get_del_timer(self):   # used by start.py: 0 means off
+        cfg = await self.get_del_cfg()
+        return cfg["seconds"] if cfg["enabled"] else 0
 
     async def toggle_auto_delete(self, enable: bool):
-        if enable:
-            saved = await self.get_del_timer_saved()
-            await self._set_settings({"del_timer": saved})
-        else:
-            cur = await self.get_del_timer()
-            patch = {"del_timer": 0}
-            if cur > 0:
-                patch["del_timer_saved"] = cur
-            await self._set_settings(patch)
+        await self._set_settings({"del_enabled": bool(enable)})
+
+    # ═════════════════════════════════════════════════════════════════
+    #  F-SUB EXPIRY TIMER
+    # ═════════════════════════════════════════════════════════════════
 
     async def set_fs_timer(self, value: int):
         value = int(value)
