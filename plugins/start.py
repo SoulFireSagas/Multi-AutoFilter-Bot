@@ -204,7 +204,7 @@ async def start_command(client: Bot, message: Message):
     if not await is_subscribed(client, user_id):
         return await not_joined(client, message)
 
-    bypass_cfg = await client.get_bypass_cfg()
+    bypass_cfg = await client.db.get_bypass_cfg()
     token_ttl = int(bypass_cfg["token_ttl"])
     min_seconds = int(bypass_cfg["min_seconds"]) if bypass_cfg.get("enabled", True) else 0
 
@@ -417,7 +417,7 @@ async def short_url(client: Bot, message: Message, code: str) -> bool:
     if not _api_ready(cfg):
         return False
 
-    bypass_cfg = await client.get_bypass_cfg()
+    bypass_cfg = await client.db.get_bypass_cfg()
     token = await client.sl.create(message.from_user.id, code, ttl=int(bypass_cfg["token_ttl"]))
     link = f"https://t.me/{client.username}?start={SHORT_PREFIX}{token}"
     try:
