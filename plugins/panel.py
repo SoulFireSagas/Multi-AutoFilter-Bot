@@ -637,31 +637,23 @@ async def _bypass_panel(client):
     )
     kb = [
         [InlineKeyboardButton("❌ Off" if cfg["enabled"] else "✅ On",
-                              callback_data=f"toggle_bypass_{'off' if cfg['enabled'] else 'on'}")],
-        [InlineKeyboardButton("⏳ Validity", callback_data="p_bypass_ttl"),
-         InlineKeyboardButton("⚡ Min Time", callback_data="p_bypass_min")],
+                              callback_data=f"toggle_bypass_{'off' if cfg['enabled'] else 'on'}"),
+         InlineKeyboardButton("✏️ Set Time", callback_data="p_bypass_set")],,
         [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="settings")],
     ]
     return text, InlineKeyboardMarkup(kb)
 
 
-async def _h_bypass_ttl(client, message, text, extra):
-    n = _try_int(text)
-    cfg = await client.db.get_bypass_cfg()
-    if n is None or not (60 <= n <= 86400) or n <= cfg["min_seconds"]:
-        return False, "❌ Send 60–86400, higher than the minimum time.", "p_bypass"
-    await client.db.set_bypass_ttl(n)
-    return True, f"✅ Link validity: <code>{n}s</code>.", "p_bypass"
-
-
-async def _h_bypass_min(client, message, text, extra):
-    n = _try_int(text)
-    cfg = await client.db.get_bypass_cfg()
-    if n is None or n < 0 or n >= cfg["token_ttl"]:
-        return False, "❌ Send 0 or more, lower than the link validity.", "p_bypass"
-    await client.db.set_bypass_min_seconds(n)
-    return True, f"✅ Minimum solve time: <code>{n}s</code>.", "p_bypass"
-
+aasync def _h_bypass_set(client, message, text, extra):
+    parts = [_try_int(x) for x in text.split("|")]
+    if len(parts) != 2 or None in parts:
+        return False, "❌ Format: <code>validity | min_time</code> in seconds.", "p_bypass"
+    ttl, min_s = parts
+    if not (60 <= ttl <= 86400 and 0 < min_s < ttl):
+        return False, "❌ Validity: 60–86400. Min time: above 0 and below validity.", "p_bypass"
+    await client.db.set_bypass_ttl(ttl)
+    await client.db.set_bypass_min_seconds(min_s)
+    return True, f"✅ Validity <code>{ttl}s</code>, min time <code>{min_s}s</code>.", "p_bypass"
 
 # ═══════════════════════════════════════════════════════════════════════
 #  HELPERS for global-ban skip logic (M6)
@@ -941,8 +933,7 @@ _PENDING = {
     "prem_rm":    _prem_remove(lambda c, u: c.prem.is_premium_user(u),
                                lambda c, u: c.prem.remove_premium(u), "p_premium", "Premium"),
     "fs_prem_rm": _prem_remove(None, lambda c, u: global_remove_premium(u), "fs_prem", "Global"),
-    "bypass_ttl": _h_bypass_ttl,
-    "bypass_min": _h_bypass_min,
+    "bypass_set": _h_bypass_set,
 }
 
 
