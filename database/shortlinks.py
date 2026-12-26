@@ -4,7 +4,7 @@ import string as _string
 import time
 
 from datetime import datetime, timezone
-from config import SHORT_TOKEN_TTL, DB_NAME
+from config import DB_NAME
 from database.mongo import get_client
 
 
@@ -32,9 +32,9 @@ class ShortLinkDB:
         except Exception as e:
             print(f"[ShortLinkDB] index warning: {e}")
 
-    async def create(self, user_id: int, code: str, ttl: int = None) -> str:
+    async def create(self, user_id: int, code: str, ttl: int) -> str:
         await self.ensure_indexes()
-        effective_ttl = int(ttl) if ttl is not None else int(SHORT_TOKEN_TTL)
+        effective_ttl = int(ttl)
         now = time.time()
         token = _gen_token()
         doc = {
@@ -47,7 +47,7 @@ class ShortLinkDB:
         await self.col.insert_one(doc)
         return token
 
-    async def consume(self, token: str, user_id: int, min_seconds: int, ttl: int = None):
+    async def consume(self, token: str, user_id: int, min_seconds: int, ttl: int):
         """Returns ("ok", code), ("too_fast", None) or ("gone", None)."""
         if not token:
             return "gone", None
@@ -55,7 +55,7 @@ class ShortLinkDB:
         now = time.time()
         owner = {"_id": token, "user_id": int(user_id)}
         live = {**owner, "expires_at": {"$gt": datetime.now(timezone.utc)}}
-        ttl = int(ttl if ttl is not None else SHORT_TOKEN_TTL)
+        ttl = int(ttl)
 
         doc = await self.col.find_one(live)
         if not doc or now - doc["created_at"] > ttl:
