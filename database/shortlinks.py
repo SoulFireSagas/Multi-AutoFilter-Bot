@@ -3,6 +3,7 @@ import secrets
 import string as _string
 import time
 
+from datetime import datetime, timezone
 from config import SHORT_TOKEN_TTL, DB_NAME
 from database.mongo import get_client
 
@@ -41,46 +42,28 @@ class ShortLinkDB:
             "user_id": int(user_id),
             "code": str(code),
             "created_at": now,
-            "expires_at": now + max(1, effective_ttl),
-            "used": False,
+            "expires_at": datetime.fromtimestamp(now + max(1, effective_ttl), timezone.utc),
         }
         await self.col.insert_one(doc)
         return token
 
     async def consume(self, token: str, user_id: int, min_seconds: int, ttl: int = None):
-        """
-        Validate and burn a token.
-
-        Returns (status, code):
-          ("ok", code)        — valid and marked used
-          ("too_fast", None)  — completed faster than min_seconds (token left usable)
-          ("expired", None)   — token passed its TTL
-          ("invalid", None)   — unknown, wrong user, or already used
-        """
+        """Returns ("ok", code), ("too_fast", None) or ("gone", None)."""
         if not token:
-            return "invalid", None
-
-        doc = await self.col.find_one({"_id": token, "user_id": int(user_id)})
-        if not doc or doc.get("used"):
-            return "invalid", None
+            return "gone", None
 
         now = time.time()
-        created_at = float(doc.get("created_at") or now)
-        effective_ttl = int(ttl) if ttl is not None else int(SHORT_TOKEN_TTL)
-        expires_at = min(float(doc.get("expires_at") or (created_at + effective_ttl)), created_at + effective_ttl)
+        owner = {"_id": token, "user_id": int(user_id)}
+        live = {**owner, "expires_at": {"$gt": datetime.now(timezone.utc)}}
+        ttl = int(ttl if ttl is not None else SHORT_TOKEN_TTL)
 
-        if now > expires_at:
-            await self.col.update_one({"_id": token}, {"$set": {"used": True}})
-            return "expired", None
+        doc = await self.col.find_one(live)
+        if not doc or now - doc["created_at"] > ttl:
+            await self.col.delete_one(owner)
+            return "gone", None
 
-        if now - created_at < int(min_seconds):
+        if now - doc["created_at"] < int(min_seconds):
             return "too_fast", None
 
-        res = await self.col.update_one(
-            {"_id": token, "user_id": int(user_id), "used": False},
-            {"$set": {"used": True, "used_at": now}},
-        )
-        if res.modified_count == 0:
-            return "invalid", None
-
-        return "ok", doc.get("code")
+        doc = await self.col.find_one_and_delete(live)   # one use only
+        return ("ok", doc["code"]) if doc else ("gone", None)
