@@ -4,7 +4,7 @@ import logging
 
 from database.mongo import get_client
 from config import (
-    DB_URI, DB_NAME, _DEFAULTS, MEDIA_KEYS, TEXT_KEYS,
+    DB_URI, DB_NAME, _DEFAULTS, MEDIA_KEYS, TEXT_KEYS, PREM_URL
 )
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -423,7 +423,7 @@ class SS_BOTZ:
     # ═════════════════════════════════════════════════════════════════
     async def get_premium_url(self):
         doc = await self._get_settings()
-        return doc.get("premium_url", "https://t.me/AdultsArcBot")
+        return doc.get("premium_url", PREM_URL)
 
     async def set_premium_url(self, url: str):
         await self._set_settings({"premium_url": url.strip()})
