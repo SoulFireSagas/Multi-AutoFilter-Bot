@@ -638,7 +638,7 @@ async def _bypass_panel(client):
     return text, InlineKeyboardMarkup(kb)
 
 
-aasync def _h_bypass_set(client, message, text, extra):
+async def _h_bypass_set(client, message, text, extra):
     parts = [_try_int(x) for x in text.split("|")]
     if len(parts) != 2 or None in parts:
         return False, "❌ Format: <code>validity | min_time</code> in seconds.", "p_bypass"
