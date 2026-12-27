@@ -632,7 +632,7 @@ async def _bypass_panel(client):
     kb = [
         [InlineKeyboardButton("❌ Oꜰꜰ" if cfg["enabled"] else "✅ Oɴ",
                               callback_data=f"toggle_bypass_{'off' if cfg['enabled'] else 'on'}"),
-         InlineKeyboardButton("✏️ Tɪᴍᴇ", callback_data="p_bypass_set")],,
+         InlineKeyboardButton("✏️ Tɪᴍᴇ", callback_data="p_bypass_set")],
         [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="settings")],
     ]
     return text, InlineKeyboardMarkup(kb)
