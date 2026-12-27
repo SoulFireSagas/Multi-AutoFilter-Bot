@@ -633,6 +633,7 @@ async def _bypass_panel(client):
 
     text = (
         f"<b>🛡 Bypass Timings</b> <code>({client.bot_id})</code>\n\n"
+        f"<b><blockquote>Anti-Bypass:</b> {mark(cfg['gateway'])}</blockquote>\n\n\n"
         f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
         f"<b>Link validity:</b> <code>{ttl}s</code> ({get_exp_time(ttl)})\n"
         f"<b>Minimum solve time:</b> {min_text}</blockquote>\n\n"
@@ -642,6 +643,8 @@ async def _bypass_panel(client):
         [InlineKeyboardButton("❌ Oꜰꜰ" if cfg["enabled"] else "✅ Oɴ",
                               callback_data=f"toggle_bypass_{'off' if cfg['enabled'] else 'on'}"),
          InlineKeyboardButton("✏️ Tɪᴍᴇ", callback_data="p_bypass_set")],
+        [InlineKeyboardButton(f"🛡 Anti-Bypass: {mark(cfg['gateway'])}",
+            callback_data=f"toggle_antibypass_{'off' if cfg['gateway'] else 'on'}")],
         [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="settings")],
     ]
     return text, InlineKeyboardMarkup(kb)
