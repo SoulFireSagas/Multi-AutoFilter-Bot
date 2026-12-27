@@ -29,6 +29,7 @@ _TOGGLES = {
     "verification": ("toggle_verification",    "p_verification"),
     "auto_delete":  ("toggle_auto_delete",     "p_autodel"),
     "fs_timer":     ("toggle_fs_timer",        "p_fsub"),
+    "bypass":       ("toggle_bypass",          "p_bypass"),
 }
 
 # button -> (pending action, back panel, prompt)
