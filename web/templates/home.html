@@ -94,8 +94,6 @@ $('verify').onclick = async () => {
 };
 // Going "back" to this page must not show a stale countdown
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-// block right click
-document.addEventListener('contextmenu', e => e.preventDefault());
 </script>
 </body>
 </html>
