@@ -544,7 +544,7 @@ async def _stats_panel(client):
     banned = await client.db.get_ban_users()
     channels = await client.db.show_channels()
     fsub_stats = await client.db.get_fsub_stats()
-    total_verify = await client.db.get_total_verify_count()
+    total_verify = await client.db.get_today_verify_count()
     # M2 FIX: total_seconds() so uptime doesn't wrap at 24h
     uptime = get_readable_time(int((datetime.now() - client.uptime).total_seconds()))
 
