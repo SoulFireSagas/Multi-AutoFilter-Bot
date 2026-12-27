@@ -11,6 +11,7 @@ from pyrogram.types import (
     Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton,
 )
 from pyrogram.errors import MessageNotModified
+from pyrogram.enums import MessageEntityType as E
 
 from bot import Bot
 from config import OWNER_ID, IMGBB_API_KEY, _DEFAULTS
@@ -40,6 +41,14 @@ _TEXT_TARGETS = [
     ("help_txt", "help"),
 ]
 _TEXT_SHORT_TO_KEY = {short: key for key, short in _TEXT_TARGETS}
+
+_FORMATTING = {E.BOLD, E.ITALIC, E.UNDERLINE, E.STRIKETHROUGH, E.SPOILER,
+               E.CODE, E.PRE, E.TEXT_LINK, E.BLOCKQUOTE, E.CUSTOM_EMOJI}
+
+def _rich_text(message) -> str:
+    if any(e.type in _FORMATTING for e in message.entities or []):
+        return message.text.html.strip()
+    return (message.text or "").strip()   # keeps typed HTML tags working
 
 
 def _set_pending(client, chat_id, user_id, action, extra=None, msg_id=None):
@@ -808,6 +817,7 @@ async def _h_fsub_add(client, message, text, extra):
 
 
 async def _h_caption(client, message, text, extra):
+    text = _rich_text(message)
     if not text:
         return False, "❌ Caption cannot be empty.", "p_caption"
     await client.db.set_custom_caption(text)
@@ -881,6 +891,7 @@ async def _h_txt_edit(client, message, text, extra):
     short_name = extra.get("short_name", "start")
     key = _TEXT_SHORT_TO_KEY.get(short_name, short_name)
     back = f"p_txt_detail_{short_name}"
+    text = _rich_text(message)
     if not text:
         return False, "❌ Text cannot be empty.", back
     await client.db.set_text_custom(key, text)
