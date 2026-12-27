@@ -20,8 +20,8 @@ from helper_func import (
     get_exp_time, is_sub, admin, flood_wait,
     is_request_flood, log_request_attempt,
 )
+from database import gateway
 
-# ── C1 FIX: import the panel helpers that pending_input_handler needs ──
 from plugins.panel import (
     back_kb, _render_panel_by_key, _expired, _process_pending,
 )
@@ -160,6 +160,7 @@ async def _send_verify_page(client: Bot, message: Message, verify: dict,
     await client.db.db_update_verify_status(user_id, verify)
 
     prem_url = await client.db.get_premium_url()
+    short = await gateway.protect(client, user_id, short, prem_url)  # NEW
     return await send_media_or_text(
         client, message, "shortener_pic",
         caption=(
@@ -174,7 +175,7 @@ async def _send_verify_page(client: Bot, message: Message, verify: dict,
         ),
         quote=True,
     )
-
+                                
 
 @Bot.on_message(filters.command('start') & filters.private)
 async def start_command(client: Bot, message: Message):
@@ -434,6 +435,7 @@ async def short_url(client: Bot, message: Message, code: str) -> bool:
         return True
 
     prem_url = await client.db.get_premium_url()
+    short_link = await gateway.protect(client, message.from_user.id, short_link, prem_url)  # NEW
     short_caption = await client.resolve_text("short_msg")
     await send_media_or_text(
         client, message, "shortener_pic",
