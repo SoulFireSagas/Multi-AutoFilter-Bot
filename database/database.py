@@ -6,6 +6,8 @@ from database.mongo import get_client
 from config import (
     DB_URI, DB_NAME, _DEFAULTS, MEDIA_KEYS, TEXT_KEYS, PREM_URL
 )
+from datetime import datetime
+from pytz import timezone
 
 # ═══════════════════════════════════════════════════════════════════════
 #  DEFAULTS
@@ -569,3 +571,11 @@ class SS_BOTZ:
         cur['verified_time'] = verified_time
         cur['link']          = link
         await self.db_update_verify_status(user_id, cur)
+                                       
+    async def get_today_verify_count(self) -> int:
+        start = datetime.now(timezone("Asia/Kolkata")).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        return await self.user_data.count_documents(
+            {"verify_status.last_verified": {"$gte": start.timestamp()}}
+        )
