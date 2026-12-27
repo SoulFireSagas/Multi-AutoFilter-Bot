@@ -30,6 +30,7 @@ _TOGGLES = {
     "auto_delete":  ("toggle_auto_delete",     "p_autodel"),
     "fs_timer":     ("toggle_fs_timer",        "p_fsub"),
     "bypass":       ("toggle_bypass",          "p_bypass"),
+    "antibypass": ("toggle_antibypass", "p_bypass"),
 }
 
 # button -> (pending action, back panel, prompt)
@@ -200,6 +201,9 @@ async def cb_handler(client: Bot, query: CallbackQuery):
 
     if data == "toggle_bypass_on" and not (await client.db.get_bypass_cfg())["min_seconds"]:
         return await query.answer("⚠️ Set the Min Time first.", show_alert=True)
+        
+    if data == "toggle_antibypass_on" and not gateway.ready():
+        return await query.answer("⚠️ Set BASE_URL and Turnstile keys first.", show_alert=True)
 
     if data == "toggle_auto_delete_on" and not (await client.db.get_del_cfg())["seconds"]:
         return await query.answer("⚠️ Set the delete time first.", show_alert=True)
