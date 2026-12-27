@@ -32,9 +32,9 @@ VERIFY_PREFIX = "verify_"
 LEGACY_PREFIX = "yu3elk"
 
 BYPASS_MSG = (
-    "<b><blockquote>🚨 ʙʏᴘᴀss ᴅᴇᴛᴇᴄᴛᴇᴅ 🚨</blockquote>\n\n"
-    "<blockquote>ʏᴏᴜʀ ʟɪɴᴋs ᴜsᴇ ᴛɪᴍᴇʀ ʏᴏᴜ ᴀʀᴇ ᴛʀʏɪɴɢ ᴛᴏ ʙʏᴘᴀss ʏᴏᴜʀ ᴏᴡɴ ʟɪɴᴋs ᴛᴏ ᴏᴘᴇɴ ᴏᴜʀ ᴡᴇʙsɪᴛᴇ 🥸🕵️\n\n"
-    "ᴏᴘᴇɴ ʏᴏᴜʀ ɢᴏᴏᴅ ᴏɴ ᴀɴᴅ sᴏʟᴠᴇ ɪᴛ ᴀɴᴀʏ, ᴀɴᴅ ᴛʀɪᴛ ʏᴏᴜ ʟᴀsᴛ sᴏʟᴠᴇ ɪᴛ ᴀɴᴀʏ !! 🌡💳</blockquote></b>"
+    "<b>🚨 ʙʏᴘᴀss ᴅᴇᴛᴇᴄᴛᴇᴅ</b>\n\n"
+    "<blockquote>ʏᴏᴜ ᴄᴀᴍᴇ ʙᴀᴄᴋ ᴛᴏᴏ ғᴀsᴛ, sᴏ ᴛʜᴇ ʟɪɴᴋ ᴡᴀsɴ'ᴛ ᴄᴏᴍᴘʟᴇᴛᴇᴅ ᴘʀᴏᴘᴇʀʟʏ.\n\n"
+    "ᴏᴘᴇɴ ᴛʜᴇ sʜᴏʀᴛ ʟɪɴᴋ ᴀɢᴀɪɴ, ғɪɴɪsʜ ᴀʟʟ ᴛʜᴇ sᴛᴇᴘs, ᴛʜᴇɴ ᴄᴏᴍᴇ ʙᴀᴄᴋ.</blockquote>"
 )
 GONE_TOKEN_MSG = "<b>⌛ This link is already used or expired.</b>\n\n<i>Open your file link again to get a new one.</i>"
 
@@ -241,6 +241,7 @@ async def start_command(client: Bot, message: Message):
                 saved = verify.get("verify_payload") or ""
                 verify.update({
                     "is_verified": True, "verified_time": time.time(),
+                    "last_verified": time.time(),
                     "verify_token": "", "token_time": 0,
                     "verify_payload": "", "link": "",
                 })
