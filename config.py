@@ -43,7 +43,6 @@ _DEFAULTS = {
         "<b><i>ᴀʙᴏᴜᴛ ᴜs...\n\n"
         "‣ ᴍᴀᴅᴇ ғᴏʀ : @Adults_Arc\n"
         "‣ ᴏᴡɴᴇʀ : @AdultsArcBot\n"
-        "‣ ᴘᴏᴡᴇʀᴇᴅ ʙʏ : @FP_Networks\n"
         "‣ ᴅᴇᴠᴇʟᴏᴘᴇʀ : @Adults_Arc\n\n"
         "ᴀᴅɪᴏs !!</i></b>"
     ),
