@@ -344,16 +344,17 @@ class SS_BOTZ:
     # ═════════════════════════════════════════════════════════════════
     async def get_del_cfg(self) -> dict:
         doc = await self._get_settings()
+        ad = doc.get("auto_del", {})
         return {
-            "enabled": bool(doc.get("del_enabled", False)),
-            "seconds": int(doc.get("del_timer", 0)),   # 0 = not set
+            "enabled": bool(ad.get("enabled", False)),
+            "seconds": int(ad.get("seconds", 0)),
         }
 
     async def set_del_timer(self, value: int):
-        await self._set_settings({"del_timer": int(value)})
+        await self._set_settings({"auto_del.seconds": int(value)})
 
     async def toggle_auto_delete(self, enable: bool):
-        await self._set_settings({"del_enabled": bool(enable)})
+        await self._set_settings({"auto_del.enabled": bool(enable)})
 
     # ═════════════════════════════════════════════════════════════════
     #  F-SUB EXPIRY TIMER
