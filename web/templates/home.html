@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify Connection</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:100vh;display:grid;place-items:center;padding:24px 0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;
+background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:60px 60px}
+.card{width:100%;max-width:420px;background:#0a0a0a;border:1px solid #1c1c1c;border-radius:24px;padding:30px;box-shadow:0 24px 60px #0009;transition:opacity .25s}
+.card.fade{opacity:0}
+[hidden]{display:none!important}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#fff;color:#000;margin-bottom:24px}
+.granted .icon{background:#141414;color:#fff;border:1px solid #262626}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:500;padding:6px 12px;border-radius:99px;margin-bottom:20px;color:#4d9fff;background:#0c1624;border:1px solid #162c4d}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.granted .badge{color:#eee;background:#151515;border-color:#2a2a2a}
+h1{font-size:22px;margin-bottom:12px}
+p{color:#a1a1aa;font-size:14px;line-height:1.6;margin-bottom:28px}
+.btn{width:100%;border:0;border-radius:9px;padding:14px;font:500 14px Inter,sans-serif;background:#fff;color:#000;cursor:pointer}
+.btn:disabled{background:#0e0e0e;color:#777;border:1px solid #1c1c1c;cursor:default}
+.dest{display:flex;align-items:center;gap:16px;background:#0e0e0e;border:1px solid #1c1c1c;border-radius:9px;padding:16px;margin-bottom:24px;overflow-wrap:anywhere}
+.count{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid #262626;display:grid;place-items:center;font-size:22px;font-weight:600}
+.dest small{display:block;color:#a1a1aa;margin-bottom:4px}
+#ts{min-height:65px;display:flex;justify-content:center;margin-bottom:24px}
+.ad{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:18px;border-radius:12px;border:1px solid #4a3c14;background:linear-gradient(90deg,#211c0c,#171008)}
+.ad b{display:block;color:#fdf0c2;font-size:14px;line-height:1.5}
+.ad small{color:#a1a1aa}
+.ad a{flex:none;background:#ffd22e;color:#000;text-decoration:none;font-size:12.5px;font-weight:600;padding:10px 14px;border-radius:99px}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.5 4 7.6 7.5 9 3.500-1.400 7.500-4.500 7.500-9V6z"/></svg></div>
+  <section id="s1">
+    <div class="badge">ACTION REQUIRED</div>
+    <h1>Verify Connection</h1>
+    <p id="msg">Please click below to securely verify your access token.</p>
+    <button class="btn" id="verify">Verify Now</button>
+  </section>
+  <section id="s2" hidden>
+    <div class="badge">PAYLOAD VERIFIED</div>
+    <h1>Access Granted</h1>
+    <p>Your destination opens in 5 seconds. This brief pause gives the page time to load.</p>
+    <div class="dest"><div class="count" id="num">5</div><div><small>Destination</small><span id="host"></span></div></div>
+    <form id="form" method="post">
+      <div id="ts"></div>
+      <button class="btn" id="go" disabled>Redirecting in 5s...</button>
+    </form>
+    <div class="ad" id="ad"><div><b>Buy Premium to skip these ads</b><small>Get an ad-free experience</small></div><a id="buy">Get Premium</a></div>
+  </section>
+</main>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
+<script>
+document.addEventListener('contextmenu', e => e.preventDefault());
+const $ = id => document.getElementById(id);
+const token = location.pathname.split('/')[2];
+let left = 5, solved = false, sent = false;
+
+function update() {
+  $('num').textContent = left;
+  $('go').textContent = left ? `Redirecting in ${left}s...` : solved ? 'Redirecting...' : 'Waiting for security check...';
+  if (!left && solved && !sent) { sent = true; $('form').submit(); }
+}
+
+function grant(d) {
+  $('host').textContent = d.host;
+  if (d.premium_url) $('buy').href = d.premium_url; else $('ad').hidden = true;
+  $('form').action = `/g/${token}/go`;
+  $('card').classList.add('granted');
+  $('s1').hidden = true; $('s2').hidden = false;
+  turnstile.render('#ts', {
+    sitekey: d.site_key, theme: 'dark', cData: token,
+    callback: () => { solved = true; update(); },
+    'expired-callback': () => { solved = false; update(); },
+    'error-callback': () => { solved = false; $('go').textContent = 'Security check failed. Reload the page.'; }
+  });
+  const timer = setInterval(() => { left--; update(); if (!left) clearInterval(timer); }, 1000);
+}
+
+$('verify').onclick = async () => {
+  const b = $('verify'); b.disabled = true; b.textContent = 'Verifying...';
+  try {
+    if (!window.turnstile) throw new Error('not loaded');
+    const r = await fetch(`/g/${token}/verify`, { method: 'POST' });
+    if (r.status === 410) { $('msg').textContent = 'This link is already used or expired. Open your file link again in the bot.'; b.hidden = true; return; }
+    const d = await r.json();
+    if (!d.ok) throw new Error('rejected');
+    $('card').classList.add('fade');
+    setTimeout(() => { grant(d); $('card').classList.remove('fade'); }, 250);
+  } catch (e) { b.disabled = false; b.textContent = 'Try again'; }
+};
+// Going "back" to this page must not show a stale countdown
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+// block right click
+document.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>
