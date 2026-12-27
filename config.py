@@ -110,6 +110,12 @@ APP_ID        = _int("APP_ID")
 API_HASH      = os.environ.get("API_HASH", "").strip()
 IMGBB_API_KEY = os.environ.get("IMGBB_API_KEY", "").strip()
 
+#BASE_URL             = os.environ.get("BASE_URL", "").strip().rstrip("/")
+_koyeb = os.environ.get("KOYEB_PUBLIC_DOMAIN", "").strip()
+BASE_URL = (os.environ.get("BASE_URL", "").strip() or (f"https://{_koyeb}" if _koyeb else "")).rstrip("/")
+TURNSTILE_SITE_KEY   = os.environ.get("TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
+
 OWNER         = os.environ.get("OWNER", "AdultsArcBot")
 OWNER_ID      = _int("OWNER_ID")
 ADMIN_CHANNEL = _int("ADMIN_CHANNEL")
