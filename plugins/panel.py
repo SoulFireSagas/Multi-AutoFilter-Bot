@@ -158,11 +158,11 @@ async def build_main_panel(client):
          InlineKeyboardButton("💎 Pʀᴇᴍ",  callback_data="p_premium")],
         [InlineKeyboardButton("🖼 Pʜᴏ",   callback_data="p_photo"),
          InlineKeyboardButton("📄 Txᴛ",   callback_data="p_text"),
-         InlineKeyboardButton("📊 Sᴛᴀᴛs", callback_data="p_stats")],
+         InlineKeyboardButton("🛡 Bypass", callback_data="p_bypass")],
         [InlineKeyboardButton(
             f"🛡 : {mark(protect_on)}",
             callback_data=f"toggle_protect_{'off' if protect_on else 'on'}"),
-         InlineKeyboardButton("🛡 Bypass", callback_data="p_bypass")],
+         InlineKeyboardButton("📊 Sᴛᴀᴛs", callback_data="p_stats")],
         [InlineKeyboardButton("✖ Cʟᴏsᴇ", callback_data="close")],
     ]
     return text, InlineKeyboardMarkup(kb)
