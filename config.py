@@ -120,6 +120,7 @@ DB_URI        = os.environ.get("DATABASE_URL", "").strip()
 DB_NAME       = os.environ.get("DATABASE_NAME", "ALYA-ARC")
 
 BAN_SUPPORT    = os.environ.get("BAN_SUPPORT", "https://t.me/AdultsArcBot")
+PREM_URL       = os.environ.get("PREM_URL", "https://t.me/AdultsArcBot")
 TG_BOT_WORKERS = _int("TG_BOT_WORKERS", 20)
 
 # main.py refuses to start while any of these is empty
