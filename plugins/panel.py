@@ -633,7 +633,7 @@ async def _bypass_panel(client):
 
     text = (
         f"<b>🛡 Bypass Timings</b> <code>({client.bot_id})</code>\n\n"
-        f"<b><blockquote>Anti-Bypass:</b> {mark(cfg['gateway'])}</blockquote>\n\n\n"
+        f"<blockquote><b>Anti-Bypass:</b> {mark(cfg['gateway'])}</blockquote>\n\n"
         f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
         f"<b>Link validity:</b> <code>{ttl}s</code> ({get_exp_time(ttl)})\n"
         f"<b>Minimum solve time:</b> {min_text}</blockquote>\n\n"
