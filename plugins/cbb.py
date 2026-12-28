@@ -15,7 +15,7 @@ from database.fsettings_helper import (
     global_del_admin, global_del_ban, global_remove_premium,
     global_list_admins, global_list_bans, global_list_premium,
 )
-
+from database import gateway
 
 # ═══════════════════════════════════════════════════════════════════════
 #  TABLES  (add a feature = add one row, no new if-block)
@@ -53,7 +53,6 @@ _PROMPTS = {
     "fs_ban_add":    ("fs_ban_add",  "fs_ban",        "<b>➕ Gʟᴏʙᴀʟ Bᴀɴ</b>\n\nSend user ID(s), space-separated."),
     "fs_prem_add":   ("fs_prem_add", "fs_prem",       "<b>💎 Aᴅᴅ Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ</b>\n\nSend: <code>user_id value unit</code> (s/m/h/d/y)"),
     "p_bypass_set": ("bypass_set", "p_bypass", "<b>⏱ Set Bypass Timings</b>\n\nSend: <code>validity | min_time</code> in seconds\nEx: <code>1800 | 15</code>"),
-    "bypass": ("toggle_bypass", "p_bypass"),
 }
 
 # prefix -> (pending action, extra key, title, detail panel prefix)
@@ -189,6 +188,15 @@ async def cb_handler(client: Bot, query: CallbackQuery):
         return await _show(query, client, data)
 
     # ── 2. toggles ─────────────────────────────────────────────
+    if data == "toggle_bypass_on" and not (await client.db.get_bypass_cfg())["min_seconds"]:
+        return await query.answer("⚠️ Set the Min Time first.", show_alert=True)
+
+    if data == "toggle_antibypass_on" and not gateway.ready():
+        return await query.answer("⚠️ Set BASE_URL and Turnstile keys first.", show_alert=True)
+
+    if data == "toggle_auto_delete_on" and not (await client.db.get_del_cfg())["seconds"]:
+        return await query.answer("⚠️ Set the delete time first.", show_alert=True)
+
     m = re.fullmatch(r"toggle_(\w+?)_(on|off)", data)
     if m:
         field, action = m.groups()
@@ -198,15 +206,6 @@ async def cb_handler(client: Bot, query: CallbackQuery):
         await getattr(client.db, method)(action == "on")
         await query.answer(f"✅ {field.replace('_', ' ').title()}: {action.upper()}")
         return await _show(query, client, panel)
-
-    if data == "toggle_bypass_on" and not (await client.db.get_bypass_cfg())["min_seconds"]:
-        return await query.answer("⚠️ Set the Min Time first.", show_alert=True)
-        
-    if data == "toggle_antibypass_on" and not gateway.ready():
-        return await query.answer("⚠️ Set BASE_URL and Turnstile keys first.", show_alert=True)
-
-    if data == "toggle_auto_delete_on" and not (await client.db.get_del_cfg())["seconds"]:
-        return await query.answer("⚠️ Set the delete time first.", show_alert=True)
 
     # ── 3. "send me a value" prompts ───────────────────────────
     if data in _PROMPTS:
