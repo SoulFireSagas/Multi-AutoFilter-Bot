@@ -11,7 +11,7 @@ def _int(name: str, default: int = 0) -> int:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  PER-BOT DEFAULTS  (override any of them with <NAME>_<N> env variables)
+#  BOT DEFAULTS  (override any of them with <NAME> env variables)
 # ═══════════════════════════════════════════════════════════════════════
 _DEFAULTS = {
     "start_pic":     "img/start.png",
@@ -66,7 +66,7 @@ TEXT_KEYS = (
     "help_txt",
 )
 
-# env-variable prefix for each per-bot text/picture setting
+# env-variable name for each text/picture setting (no _N suffix — single bot)
 _ENV_NAMES = {
     "start_pic":     "START_PIC",
     "force_pic":     "FORCE_PIC",
@@ -81,29 +81,20 @@ _ENV_NAMES = {
 }
 
 
-def _bot_cfg(n: int) -> dict:
-    cfg = {
-        "bot_id":     f"bot{n}",
-        "token":      os.environ.get(f"TG_BOT_TOKEN_{n}", "").strip(),
-        "channel_id": _int(f"CHANNEL_ID_{n}"),
-    }
-    for key, env in _ENV_NAMES.items():
-        cfg[key] = os.environ.get(f"{env}_{n}", _DEFAULTS[key])
-    return cfg
+# ═══════════════════════════════════════════════════════════════════════
+#  BOT  — single bot, read from TG_BOT_TOKEN / CHANNEL_ID
+# ═══════════════════════════════════════════════════════════════════════
+BOT_ID     = "bot1"
+BOT_TOKEN  = os.environ.get("TG_BOT_TOKEN", "").strip()
+CHANNEL_ID = _int("CHANNEL_ID")
+
+BOT_CFG = {"bot_id": BOT_ID, "token": BOT_TOKEN, "channel_id": CHANNEL_ID}
+for _key, _env in _ENV_NAMES.items():
+    BOT_CFG[_key] = os.environ.get(_env, _DEFAULTS[_key])
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  BOTS  — bot1 … botN, read from TG_BOT_TOKEN_N / CHANNEL_ID_N.
-# ═══════════════════════════════════════════════════════════════════════
-MAX_BOTS = _int("MAX_BOTS", 10)
-BOTS = [
-    c for c in (_bot_cfg(n) for n in range(1, MAX_BOTS + 1))
-    if c["token"] or c["channel_id"]
-]
-
-
-# ═══════════════════════════════════════════════════════════════════════
-#  SHARED CONFIG  (same for all bots — do not suffix)
+#  SHARED CONFIG
 # ═══════════════════════════════════════════════════════════════════════
 APP_ID        = _int("APP_ID")
 API_HASH      = os.environ.get("API_HASH", "").strip()
@@ -134,7 +125,42 @@ REQUIRED_SETTINGS = {
     "API_HASH": API_HASH,
     "OWNER_ID": OWNER_ID,
     "DATABASE_URL": DB_URI,
+    "TG_BOT_TOKEN": BOT_TOKEN,
+    "CHANNEL_ID": CHANNEL_ID,
 }
+
+
+# ═══════════════════════════════════════════════════════════════════════
+#  AUTOFILTER — FILE DB SHARDS  (separate Mongo, sharded file index)
+# ═══════════════════════════════════════════════════════════════════════
+FILE_URIS = []
+for _i in range(1, 11):
+    _u = os.environ.get(f"FILE_URI_{_i}", "").strip()
+    if _u:
+        FILE_URIS.append(_u)
+
+FILE_DB_NAME         = os.environ.get("FILE_DB_NAME", "index_bot").strip()
+FILE_COLLECTION_NAME = os.environ.get("FILE_COLLECTION_NAME", "indexed_files").strip()
+
+# ── shard sizing ───────────────────────────────────────────────────────
+DB_SIZE_LIMIT_MB    = _int("DB_SIZE_LIMIT_MB", 440)
+SIZE_CHECK_INTERVAL = _int("SIZE_CHECK_INTERVAL", 60)
+
+# ── what gets indexed ──────────────────────────────────────────────────
+MIN_FILE_SIZE_MB = _int("MIN_FILE_SIZE_MB", 10)
+ALLOWED_EXTENSIONS = {
+    "mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg",
+    "ts", "m2ts", "3gp", "ogv", "vob", "divx", "rmvb",
+}
+BLOCKED_EXTENSIONS = {
+    "aria2", "qb", "!qb", "html", "htm", "jpg", "jpeg", "png", "js", "txt",
+    "srt", "nfo", "webp", "m4a", "exe", "iso", "rar", "zip", "inf", "mp3",
+    "pdf", "url", "tiff", "tif", "dat", "bundle", "hash", "json", "xml",
+    "bin", "ini", "dll", "config", "extension", "extenstion",
+}
+
+# ── live indexing ──────────────────────────────────────────────────────
+LIVE_GAP_WARN = _int("LIVE_GAP_WARN", 500)
 
 
 # ═══════════════════════════════════════════════════════════════════════
