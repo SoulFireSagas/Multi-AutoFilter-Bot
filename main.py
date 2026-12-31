@@ -6,7 +6,10 @@ from aiohttp import web
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from pyrogram.errors import FloodWait
 
-from config import BOTS, PORT, REQUIRED_SETTINGS, LOGGER#, PING_URL
+from config import (
+    PORT, REQUIRED_SETTINGS, LOGGER,
+    BOT_TOKEN, CHANNEL_ID,
+)
 from bot import Bot
 from database.mongo import get_client, close_client
 from web.route import routes
@@ -15,8 +18,7 @@ from helper_func import flood_wait
 
 _log = LOGGER("main")
 
-# H3: a process-wide reference to every running Bot so /fbroadcast works
-Bot._ALL_BOTS = []
+MAX_DELETE_RETRIES = 2  # first normal try. if that was not working it tries 2 times. still doesn't work it ignores and deletes the doc
 
 
 def _listen_port() -> int:
@@ -26,21 +28,20 @@ def _listen_port() -> int:
     except (TypeError, ValueError):
         return 8080
 
-MAX_DELETE_RETRIES = 2 # first normal try. if that was not working it try 2 times. still doesn't work it ignore and delete the doc
 
 async def _requeue(b, batch):
     attempts = batch.get("attempts", 0) + 1
     if attempts > MAX_DELETE_RETRIES:
-        _log.warning(f"[{b.bot_id}] giving up delete for chat {batch['chat_id']}")
+        _log.warning(f"giving up delete for chat {batch['chat_id']}")
         return
     try:
         await b.db.add_autodel(batch["chat_id"], batch["ids"], 60, attempts)
     except Exception as e:
-        _log.warning(f"[{b.bot_id}] requeue failed: {e}")
+        _log.warning(f"requeue failed: {e}")
 
 
-async def _autodel_worker(bots: list[Bot], stop_event: asyncio.Event):
-    """Processes persisted auto-delete batches across active bots every 5s."""
+async def _autodel_worker(bot: Bot, stop_event: asyncio.Event):
+    """Processes persisted auto-delete batches every 5s."""
     while not stop_event.is_set():
         try:
             await asyncio.wait_for(stop_event.wait(), timeout=5)
@@ -48,28 +49,25 @@ async def _autodel_worker(bots: list[Bot], stop_event: asyncio.Event):
         except asyncio.TimeoutError:
             pass
 
-        for b in bots:
-            if stop_event.is_set():
-                break
-            try:
-                due_batches = await b.db.pop_due_autodel(limit=50)
-                for batch in due_batches:
-                    chat_id = batch.get("chat_id")
-                    msg_ids = batch.get("ids") or []
-                    if not chat_id or not msg_ids:
-                        continue
+        try:
+            due_batches = await bot.db.pop_due_autodel(limit=50)
+            for batch in due_batches:
+                chat_id = batch.get("chat_id")
+                msg_ids = batch.get("ids") or []
+                if not chat_id or not msg_ids:
+                    continue
+                try:
+                    await bot.delete_messages(chat_id=chat_id, message_ids=msg_ids)
+                except FloodWait as e:
+                    await asyncio.sleep(flood_wait(e))
                     try:
-                        await b.delete_messages(chat_id=chat_id, message_ids=msg_ids)
-                    except FloodWait as e:
-                        await asyncio.sleep(flood_wait(e))
-                        try:
-                            await b.delete_messages(chat_id=chat_id, message_ids=msg_ids)
-                        except Exception:
-                            await _requeue(b, batch)
+                        await bot.delete_messages(chat_id=chat_id, message_ids=msg_ids)
                     except Exception:
-                        await _requeue(b, batch)
-            except Exception as e:
-                _log.warning(f"[{b.bot_id}] autodel tick error: {e}")
+                        await _requeue(bot, batch)
+                except Exception:
+                    await _requeue(bot, batch)
+        except Exception as e:
+            _log.warning(f"autodel tick error: {e}")
 
 
 #async def _ping_worker(stop_event: asyncio.Event):
@@ -91,7 +89,7 @@ async def _autodel_worker(bots: list[Bot], stop_event: asyncio.Event):
 #                pass
 
 
-async def _premium_cleanup_worker(bots: list[Bot], stop_event: asyncio.Event):
+async def _premium_cleanup_worker(bot: Bot, stop_event: asyncio.Event):
     """M5: removes expired premium rows every 30 minutes."""
     while not stop_event.is_set():
         try:
@@ -99,36 +97,10 @@ async def _premium_cleanup_worker(bots: list[Bot], stop_event: asyncio.Event):
             break
         except asyncio.TimeoutError:
             pass
-        for b in bots:
-            try:
-                await b.prem.remove_expired_users()
-            except Exception as e:
-                _log.warning(f"[{b.bot_id}] premium cleanup error: {e}")
-
-
-async def _start_one_bot(cfg: dict) -> Bot | None:
-    bot_id = cfg["bot_id"]
-    token = cfg.get("token", "").strip()
-    channel_id = cfg.get("channel_id", 0)
-
-    if not token or not channel_id:
-        _log.warning(
-            f"[{bot_id}] Skipping incomplete bot config "
-            f"(token set: {bool(token)}, channel_id: {channel_id})."
-        )
-        return None
-
-    client = Bot(token=token, channel_id=channel_id, bot_id=bot_id)
-    try:
-        await client.start()
-        return client
-    except Exception as e:
-        _log.error(f"[{bot_id}] Failed to start: {e}")
         try:
-            await client.stop()
-        except Exception:
-            pass
-        return None
+            await bot.prem.remove_expired_users()
+        except Exception as e:
+            _log.warning(f"premium cleanup error: {e}")
 
 
 async def main():
@@ -137,26 +109,20 @@ async def main():
         _log.error(f"Missing required environment variables: {', '.join(missing)}")
         return
 
-    if not BOTS:
-        _log.error("No bots configured (set TG_BOT_TOKEN_1 and CHANNEL_ID_1).")
-        return
-
     # Shared Mongo client check
     get_client()
 
-    started_bots: list[Bot] = []
-    for cfg in BOTS:
-        bot_inst = await _start_one_bot(cfg)
-        if bot_inst is not None:
-            started_bots.append(bot_inst)
-
-    if not started_bots:
-        _log.error("No bots started successfully. Exiting.")
+    bot = Bot()
+    try:
+        await bot.start()
+    except Exception as e:
+        _log.error(f"Failed to start bot: {e}")
+        try:
+            await bot.stop()
+        except Exception:
+            pass
         close_client()
         return
-
-    # H3: publish the registry so /fbroadcast can see every running bot
-    Bot._ALL_BOTS = started_bots
 
     # Start HTTP health server
     port = _listen_port()
@@ -181,8 +147,8 @@ async def main():
             pass
 
     tasks = [
-        asyncio.create_task(_autodel_worker(started_bots, stop_event)),
-        asyncio.create_task(_premium_cleanup_worker(started_bots, stop_event)),
+        asyncio.create_task(_autodel_worker(bot, stop_event)),
+        asyncio.create_task(_premium_cleanup_worker(bot, stop_event)),
         #asyncio.create_task(_ping_worker(stop_event)),
     ]
 
@@ -201,18 +167,16 @@ async def main():
         except Exception:
             pass
 
-        for b in started_bots:
-            try:
-                await b.stop()
-            except Exception as e:
-                _log.warning(f"[{b.bot_id}] stop error: {e}")
+        try:
+            await bot.stop()
+        except Exception as e:
+            _log.warning(f"stop error: {e}")
 
         try:
             await runner.cleanup()
         except Exception:
             pass
 
-        Bot._ALL_BOTS = []
         close_client()
         _log.info("Shutdown complete.")
 
