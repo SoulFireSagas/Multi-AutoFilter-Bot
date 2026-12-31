@@ -28,14 +28,11 @@ DEFAULT_LINK_TTL = 300
 # Every write through this class clears the cache immediately.
 CACHE_TTL = 30
 
-_REGISTRY = {}   # bot_id -> SS_BOTZ  (so /fsettings writes hit the live cache)
+_DB = None   # single SS_BOTZ instance (single bot)
 
 
-def get_db(bot_id: str):
-    db = _REGISTRY.get(bot_id)
-    if db is None:
-        db = SS_BOTZ(DB_URI, DB_NAME, bot_id)
-    return db
+def get_db():
+    return _DB
 
 
 def new_user(id):
@@ -51,30 +48,30 @@ def new_user(id):
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  MAIN DB CLASS  (per-bot — pass bot_id at construction)
+#  MAIN DB CLASS
 # ═══════════════════════════════════════════════════════════════════════
 class SS_BOTZ:
 
-    def __init__(self, DB_URI, DB_NAME, bot_id: str):
+    def __init__(self, DB_URI, DB_NAME):
+        global _DB
         self.dbclient = get_client()            # shared client
         self.database = self.dbclient[DB_NAME]
-        self.bot_id = bot_id
 
-        self.user_data              = self.database[f'users_{bot_id}']
-        self.count_data             = self.database[f'count_{bot_id}']
-        self.banned_user_data       = self.database[f'banned_user_{bot_id}']
-        self.rqst_fsub_Channel_data = self.database[f'request_fsub_{bot_id}']
-        self.bot_stgs               = self.database[f'bot_settings_{bot_id}']
-        self.autodel                = self.database[f'autodel_{bot_id}']
+        self.user_data              = self.database['users']
+        self.count_data             = self.database['count']
+        self.banned_user_data       = self.database['banned_user']
+        self.rqst_fsub_Channel_data = self.database['request_fsub']
+        self.bot_stgs               = self.database['bot_settings']
+        self.autodel                = self.database['autodel']
 
         self._cache = {}
-        _REGISTRY[bot_id] = self
+        _DB = self
 
     async def ensure_indexes(self):
         try:
             await self.autodel.create_index("due")
         except Exception as e:
-            logging.warning(f"[{self.bot_id}] index error: {e}")
+            logging.warning(f"index error: {e}")
 
     # ═════════════════════════════════════════════════════════════════
     #  CACHE + INTERNAL HELPERS
@@ -101,7 +98,7 @@ class SS_BOTZ:
         self._invalidate()
 
     # ═════════════════════════════════════════════════════════════════
-    #  PER-BOT BYPASS TIMINGS (token_ttl & min_seconds)
+    #  BYPASS TIMINGS (token_ttl & min_seconds)
     # ═════════════════════════════════════════════════════════════════
     async def get_bypass_cfg(self) -> dict:
         doc = await self._get_settings()
@@ -127,7 +124,7 @@ class SS_BOTZ:
         await self._set_settings({"bypass.min_seconds": int(seconds)})
 
     # ═════════════════════════════════════════════════════════════════
-    #  PER-BOT MEDIA & TEXTS (mode: "default" | "custom" | "none")
+    #  MEDIA & TEXTS (mode: "default" | "custom" | "none")
     # ═════════════════════════════════════════════════════════════════
     async def get_media_entry(self, key: str, fallback_default: str = None) -> dict:
         if key not in MEDIA_KEYS:
@@ -575,7 +572,7 @@ class SS_BOTZ:
         cur['verified_time'] = verified_time
         cur['link']          = link
         await self.db_update_verify_status(user_id, cur)
-                                       
+
     async def get_today_verify_count(self) -> int:
         start = datetime.now(timezone("Asia/Kolkata")).replace(
             hour=0, minute=0, second=0, microsecond=0
