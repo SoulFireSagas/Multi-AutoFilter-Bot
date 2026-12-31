@@ -82,15 +82,24 @@ _ENV_NAMES = {
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  BOT  — single bot, read from TG_BOT_TOKEN / CHANNEL_ID
+#  BOT  — single bot
 # ═══════════════════════════════════════════════════════════════════════
-BOT_ID     = "bot1"
 BOT_TOKEN  = os.environ.get("TG_BOT_TOKEN", "").strip()
 CHANNEL_ID = _int("CHANNEL_ID")
 
-BOT_CFG = {"bot_id": BOT_ID, "token": BOT_TOKEN, "channel_id": CHANNEL_ID}
-for _key, _env in _ENV_NAMES.items():
-    BOT_CFG[_key] = os.environ.get(_env, _DEFAULTS[_key])
+# text / picture settings (env override, else _DEFAULTS)
+SETTINGS = {key: os.environ.get(env, _DEFAULTS[key]) for key, env in _ENV_NAMES.items()}
+
+START_PIC     = SETTINGS["start_pic"]
+FORCE_PIC     = SETTINGS["force_pic"]
+SHORTENER_PIC = SETTINGS["shortener_pic"]
+SHORT_MSG     = SETTINGS["short_msg"]
+NON_SHORT_MSG = SETTINGS["non_short_msg"]
+START_MSG     = SETTINGS["start_msg"]
+FORCE_MSG     = SETTINGS["force_msg"]
+FALLBACK_MSG  = SETTINGS["fallback_msg"]
+ABOUT_TXT     = SETTINGS["about_txt"]
+HELP_TXT      = SETTINGS["help_txt"]
 
 
 # ═══════════════════════════════════════════════════════════════════════
