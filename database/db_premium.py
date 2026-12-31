@@ -15,15 +15,14 @@ def _parse_exp(value: str) -> datetime:
 
 
 # ═══════════════════════════════════════════════════════════════════
-#  PREMIUM DB  (per-bot — pass bot_id at construction)
+#  PREMIUM DB
 # ═══════════════════════════════════════════════════════════════════
 class PremiumDB:
 
-    def __init__(self, DB_URI, DB_NAME, bot_id: str):
+    def __init__(self, DB_URI, DB_NAME):
         self.dbclient = get_client()          # shared client
         self.database = self.dbclient[DB_NAME]
-        self.bot_id = bot_id
-        self.collection = self.database[f'premium-users_{bot_id}']
+        self.collection = self.database['premium-users']
 
     async def is_premium_user(self, user_id):
         """True only while the plan has not expired (no waiting for the cleanup job)."""
