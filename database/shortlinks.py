@@ -14,13 +14,13 @@ def _gen_token(length: int = 12) -> str:
 
 
 class ShortLinkDB:
-    """One-time shortener tokens, scoped per bot and per user."""
+    """One-time shortener tokens."""
 
-    def __init__(self, bot_id: str, db_name: str = None):
+    def __init__(self, db_name: str = None):
         client = get_client()
         target_db = db_name or DB_NAME
         db = client[target_db] if target_db else client.get_default_database()
-        self.col = db[f"shortlink_tokens_{bot_id}"]
+        self.col = db["shortlink_tokens"]
         self._indexed = False
 
     async def ensure_indexes(self):
