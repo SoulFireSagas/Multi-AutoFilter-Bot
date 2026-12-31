@@ -1,15 +1,16 @@
 # bot.py
 import asyncio
-import time
 import pyromod.listen
 import pytz
 from datetime import datetime
 from pyrogram import Client
 from pyrogram.enums import ParseMode
 
+import config
 from config import (
     APP_ID, API_HASH, TG_BOT_WORKERS, OWNER_ID,
-    DB_URI, DB_NAME, LOGGER, BOTS, _DEFAULTS,
+    DB_URI, DB_NAME, LOGGER, BOT_TOKEN, CHANNEL_ID,
+    _DEFAULTS, MEDIA_KEYS, TEXT_KEYS,
 )
 from database.database import SS_BOTZ
 from database.db_premium import PremiumDB
@@ -28,28 +29,25 @@ def get_indian_time():
 
 
 class Bot(Client):
-    # H3: shared registry populated by main.py after all bots start
-    _ALL_BOTS = []
 
-    def __init__(self, token: str, channel_id: int, bot_id: str):
+    def __init__(self):
         super().__init__(
-            name=f"bot_{bot_id}",
+            name="file_store_bot",
             api_hash=API_HASH,
             api_id=APP_ID,
             plugins={"root": "plugins"},
             workers=TG_BOT_WORKERS,
-            bot_token=token,
+            bot_token=BOT_TOKEN,
         )
-        self.LOGGER   = LOGGER
-        self.channel_id = channel_id
-        self.bot_id   = bot_id
+        self.LOGGER     = LOGGER
+        self.channel_id = CHANNEL_ID
 
-        # Per-bot DB instances (they share ONE Mongo client)
-        self.db   = SS_BOTZ(DB_URI, DB_NAME, bot_id)
-        self.prem = PremiumDB(DB_URI, DB_NAME, bot_id)
-        self.sl   = ShortLinkDB(bot_id, DB_NAME)        # shortener tokens
+        # DB instances (single bot — collections have no suffix)
+        self.db   = SS_BOTZ(DB_URI, DB_NAME)
+        self.prem = PremiumDB(DB_URI, DB_NAME)
+        self.sl   = ShortLinkDB(DB_NAME)        # shortener tokens
 
-        # Per-bot in-memory state
+        # in-memory state
         self.pending          = {}
         self.request_log      = {}
         self.chat_data_cache  = {}
@@ -57,15 +55,12 @@ class Bot(Client):
         self.waiters          = {}   # (chat_id, user_id) -> (future, filter)
         self.fallback_log     = {}
 
-        cfg = next((c for c in BOTS if c["bot_id"] == bot_id), {})
-        self._cfg = cfg
-
     # ═════════════════════════════════════════════════════════════════
-    #  DYNAMIC BRANDING 
+    #  DYNAMIC BRANDING
     # ═════════════════════════════════════════════════════════════════
 
     async def resolve_media(self, key: str) -> tuple[str, str | None]:
-        fallback = self._cfg.get(key) or _DEFAULTS.get(key, "")
+        fallback = getattr(config, key.upper(), None) or _DEFAULTS.get(key, "")
         try:
             entry = await self.db.get_media_entry(key, fallback_default=fallback)
             return entry.get("mode", "default"), entry.get("value")
@@ -73,7 +68,7 @@ class Bot(Client):
             return ("default", fallback) if fallback else ("none", None)
 
     async def resolve_text(self, key: str) -> str:
-        fallback = self._cfg.get(key) or _DEFAULTS.get(key, "")
+        fallback = getattr(config, key.upper(), None) or _DEFAULTS.get(key, "")
         try:
             entry = await self.db.get_text_entry(key, fallback_default=fallback)
             val = entry.get("value")
@@ -85,25 +80,25 @@ class Bot(Client):
     #  BRANDING ACCESSORS (static fallback properties)
     # ═════════════════════════════════════════════════════════════════
     @property
-    def start_pic(self):      return self._cfg.get("start_pic", "")
+    def start_pic(self):      return config.START_PIC
     @property
-    def force_pic(self):      return self._cfg.get("force_pic", "")
+    def force_pic(self):      return config.FORCE_PIC
     @property
-    def shortener_pic(self):  return self._cfg.get("shortener_pic", "")
+    def shortener_pic(self):  return config.SHORTENER_PIC
     @property
-    def short_msg(self):      return self._cfg.get("short_msg", "")
+    def short_msg(self):      return config.SHORT_MSG
     @property
-    def non_short_msg(self):  return self._cfg.get("non_short_msg", "")
+    def non_short_msg(self):  return config.NON_SHORT_MSG
     @property
-    def start_msg(self):      return self._cfg.get("start_msg", "")
+    def start_msg(self):      return config.START_MSG
     @property
-    def force_msg(self):      return self._cfg.get("force_msg", "")
+    def force_msg(self):      return config.FORCE_MSG
     @property
-    def fallback_msg(self):   return self._cfg.get("fallback_msg", "")
+    def fallback_msg(self):   return config.FALLBACK_MSG
     @property
-    def about_txt(self):      return self._cfg.get("about_txt", "")
+    def about_txt(self):      return config.ABOUT_TXT
     @property
-    def help_txt(self):       return self._cfg.get("help_txt", "")
+    def help_txt(self):       return config.HELP_TXT
 
     # ═════════════════════════════════════════════════════════════════
     #  LIFECYCLE
@@ -118,14 +113,13 @@ class Bot(Client):
         try:
             db_channel = await self.get_chat(self.channel_id)
             self.db_channel = db_channel
-            # L8 FIX: just verify we can read the channel; don't post a test
-            # message every restart (noise + permission requirement).
+            # just verify we can read the channel; don't post a test message
             _ = db_channel.id
         except Exception as e:
             self.LOGGER(__name__).warning(e)
             self.LOGGER(__name__).warning(
-                f"[{self.bot_id}] Make Sure bot is Admin in DB Channel, "
-                f"and Double check the CHANNEL_ID_<N> value. "
+                f"Make Sure bot is Admin in DB Channel, "
+                f"and Double check the CHANNEL_ID value. "
                 f"Current Value: {self.channel_id}"
             )
             self.LOGGER(__name__).info("\nBot Stopped. Join https://t.me/SSbotz_Support")
@@ -133,7 +127,7 @@ class Bot(Client):
                 await super().stop()
             except Exception:
                 pass
-            raise RuntimeError(f"[{self.bot_id}] DB channel check failed") from e
+            raise RuntimeError("DB channel check failed") from e
 
         self.set_parse_mode(ParseMode.HTML)
         self.username = usr_bot_me.username
@@ -142,23 +136,20 @@ class Bot(Client):
         await self.sl.ensure_indexes()
 
         self.LOGGER(__name__).info(
-            f"[{self.bot_id}] Bot @{self.username} running. "
-            f"DB channel: {self.channel_id}"
+            f"Bot @{self.username} running. DB channel: {self.channel_id}"
         )
 
         try:
             await self.send_message(
                 OWNER_ID,
-                text=f"<b><blockquote> Bᴏᴛ @{self.username} Rᴇsᴛᴀʀᴛᴇᴅ "
-                     f"(id={self.bot_id})</blockquote></b>"
+                text=f"<b><blockquote> Bᴏᴛ @{self.username} Rᴇsᴛᴀʀᴛᴇᴅ</blockquote></b>"
             )
         except Exception:
             pass
 
     async def stop(self, *args):
-        # L7 FIX: guard against double-stop (start() may have already stopped)
         try:
             await super().stop()
-            self.LOGGER(__name__).info(f"[{self.bot_id}] Bot stopped.")
+            self.LOGGER(__name__).info("Bot stopped.")
         except Exception as e:
-            self.LOGGER(__name__).debug(f"[{self.bot_id}] stop ignored: {e}")
+            self.LOGGER(__name__).debug(f"stop ignored: {e}")
