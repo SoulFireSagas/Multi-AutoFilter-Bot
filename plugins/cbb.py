@@ -164,8 +164,6 @@ async def cb_handler(client: Bot, query: CallbackQuery):
     # ── everything below: admins only (fs_* owner only) ────────
     if not await _is_admin(client, uid):
         return await query.answer("⛔ Admin only.", show_alert=True)
-    if data.startswith("fs_") and uid != OWNER_ID:
-        return await query.answer("⛔ Owner only.", show_alert=True)
 
     # ── "Done" button of /custom_batch and /gl ─────────────────
     if data == "batch_done":
@@ -257,7 +255,7 @@ async def cb_handler(client: Bot, query: CallbackQuery):
 
     if data == "p_prem_list":
         active = await client.prem.list_premium_users()
-        return await _show_list(query, f"💎 Aᴄᴛɪᴠᴇ</b> <code>({client.bot_id})</code><b>",
+        return await _show_list(query, f"💎 Aᴄᴛɪᴠᴇ",
                                 active, "p_premium", fmt="• {}")
 
     # ── 7. photo / text / caption resets ───────────────────────
