@@ -31,7 +31,7 @@ async def handle_Chatmembers(client: Bot, chat_member_updated):
                 await client.db.del_req_user(chat_id, user_id)
     except Exception as e:
         # L15 FIX: log instead of silently swallowing
-        _log.warning(f"[{getattr(client, 'bot_id', 'bot')}] chat_member_updated error: {e}")
+        _log.warning(f"chat_member_updated error: {e}")
 
 
 @Bot.on_chat_join_request()
@@ -49,4 +49,4 @@ async def handle_join_request(client: Bot, chat_join_request):
                 await client.db.req_user(chat_id, user_id)
     except Exception as e:
         # L15 FIX: log instead of silently swallowing
-        _log.warning(f"[{getattr(client, 'bot_id', 'bot')}] chat_join_request error: {e}")
+        _log.warning(f"chat_join_request error: {e}")
