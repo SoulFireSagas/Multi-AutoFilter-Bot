@@ -148,7 +148,7 @@ async def _upload_to_imgbb(client, msg) -> str:
 async def build_main_panel(client):
     protect_on = await client.db.get_protect_content()
     text = (
-        f"<b>⚙️ Bᴏᴛ Sᴇᴛᴛɪɴɢs</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>⚙️ Bᴏᴛ Sᴇᴛᴛɪɴɢs</b>\n\n"
         "<blockquote>Tᴀᴘ sᴇᴄᴛɪᴏɴ ᴛᴏ ᴍᴀɴᴀɢᴇ.</blockquote>"
     )
     kb = [
@@ -180,9 +180,8 @@ async def _admins_panel_text(client):
     admins = await client.db.get_all_admins()
     body = "\n".join(f"• <code>{a}</code>" for a in admins) or "<i>— none —</i>"
     text = (
-        f"<b>👤 Aᴅᴍɪɴs ({len(admins)})</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>👤 Aᴅᴍɪɴs ({len(admins)})</b>\n\n"
         f"<blockquote>{body}</blockquote>\n\n"
-        f"<i>Oɴʟʏ <b>{client.bot_id}</b>. Usᴇ /fstgs ꜰᴏʀ ɢʟᴏʙᴀʟ.</i>"
     )
     kb = [
         [InlineKeyboardButton("➕ Aᴅᴅ", callback_data="p_admin_add"),
@@ -366,10 +365,7 @@ async def _autodel_panel(client):
 # ═══════════════════════════════════════════════════════════════════════
 async def _bans_panel(client):
     banned = await client.db.get_ban_users()
-    text = (
-        f"<b>🚫 Bᴀɴ Lɪsᴛ ({len(banned)})</b> <code>({client.bot_id})</code>\n\n"
-        f"<blockquote>Oɴʟʏ <b>{client.bot_id}</b>. Usᴇ /fstgs ꜰᴏʀ ɢʟᴏʙᴀʟ.</blockquote>"
-    )
+    text = f"<b>🚫 Bᴀɴ Lɪsᴛ ({len(banned)})</b>\n\n"
     kb = [
         [InlineKeyboardButton("📄 Lɪsᴛ", callback_data="p_ban_list"),
          InlineKeyboardButton("➕ Bᴀɴ", callback_data="p_ban_add"),
@@ -410,9 +406,9 @@ async def _send_ban_list(client, chat_id: int, reply_to: int = None):
     # M9 FIX: write the file into the system temp dir instead of CWD
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", suffix=".txt",
-        prefix=f"banlist_{client.bot_id}_", delete=False,
+        prefix=f"banlist_", delete=False,
     ) as f:
-        f.write(f"Ban list — {client.bot_id} — {len(banned)} users\n")
+        f.write(f"Ban list — {len(banned)} users\n")
         f.write(f"Generated: {datetime.now().isoformat()}\n\n")
         f.write("\n".join(lines))
         fname = f.name
@@ -436,8 +432,7 @@ async def _premium_panel(client):
     count = await client.prem.count_premium_users()
     url = await client.db.get_premium_url()
     text = (
-        f"<b>💎 Pʀᴇᴍɪᴜᴍ ({count})</b> <code>({client.bot_id})</code>\n\n"
-        f"<blockquote>Oɴʟʏ <b>{client.bot_id}</b>. Usᴇ /fstgs ꜰᴏʀ ɢʟᴏʙᴀʟ.</blockquote>\n\n"
+        f"<b>💎 Pʀᴇᴍɪᴜᴍ ({count})</b>\n\n"
         f"<b>🔗 Bᴜʏ URL:</b>\n<code>{url}</code>"
     )
     kb = [
@@ -459,7 +454,7 @@ async def _photo_panel(client):
         mode, val = await client.resolve_media(key)
         lines.append(f"• <b>{label}:</b> <code>{mode}</code> ({short(val, 28)})")
     text = (
-        f"<b>🖼 Pʜᴏᴛᴏs</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>🖼 Pʜᴏᴛᴏs</b>\n\n"
         f"<blockquote>" + "\n".join(lines) + "</blockquote>"
     )
     kb = [
@@ -491,7 +486,7 @@ async def _photo_detail_panel(client, key):
 
 async def _text_panel(client):
     text = (
-        f"<b>📄 Tᴇxᴛs</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>📄 Tᴇxᴛs</b>\n\n"
         "<blockquote>"
         "<b>Vᴀʀɪᴀʙʟᴇs:</b>\n"
         "• <code>{mention}</code> — ᴜsᴇʀ ᴍᴇɴᴛɪᴏɴ\n"
@@ -544,7 +539,7 @@ async def _stats_panel(client):
     # M2 FIX: total_seconds() so uptime doesn't wrap at 24h
     uptime = get_readable_time(int((datetime.now() - client.uptime).total_seconds()))
 
-    text = f"""<b>📊 Bᴏᴛ Sᴛᴀᴛs</b> <code>({client.bot_id})</code>
+    text = f"""<b>📊 Bᴏᴛ Sᴛᴀᴛs</b>
 
 <blockquote expandable><b>⏳ Uᴘᴛɪᴍᴇ:</b> <code>{uptime}</code>
 <b>👥 Usᴇʀs:</b> <code>{len(users)}</code>
@@ -566,7 +561,7 @@ async def _bypass_panel(client):
     min_text = f"<code>{min_s}s</code> ({get_exp_time(min_s)})" if min_s else "<code>Not set</code>"
 
     text = (
-        f"<b>🛡 Bypass Timings</b> <code>({client.bot_id})</code>\n\n"
+        f"<b>🛡 Bypass Timings</b>\n\n"
         f"<blockquote><b>Anti-Bypass:</b> {mark(cfg['gateway'])}</blockquote>\n\n"
         f"<blockquote><b>Status:</b> {mark(cfg['enabled'])}\n"
         f"<b>Link validity:</b> <code>{ttl}s</code> ({get_exp_time(ttl)})\n"
