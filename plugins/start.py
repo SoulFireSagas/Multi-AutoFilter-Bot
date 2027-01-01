@@ -143,7 +143,7 @@ async def _send_verify_page(client: Bot, message: Message, verify: dict,
             f"https://telegram.dog/{client.username}?start={VERIFY_PREFIX}{token}",
         )
     except Exception as e:
-        print(f"[{client.bot_id}] verify shortlink failed: {e}")
+        print(f"verify shortlink failed: {e}")
         return await message.reply(
             "<b>⚠️ ᴛᴇᴍᴘᴏʀᴀʀʏ sᴇʀᴠᴇʀ ɪs ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ʀɪɢʜᴛ ɴᴏᴡ.</b>\n"
             "<i>ᴘʟᴇᴀsᴇ ᴛʀʏ ᴀɢᴀɪɴ ɪɴ ᴀ ғᴇᴡ ᴍɪɴᴜᴛᴇs.</i>",
@@ -389,10 +389,10 @@ async def _deliver_files(client: Bot, message: Message, code: str):
                 sent_msgs.append(snt)
             except Exception as e:
                 failed += 1
-                print(f"[{client.bot_id}] copy retry failed for {msg.id}: {e}")
+                print(f"copy retry failed for {msg.id}: {e}")
         except Exception as e:
             failed += 1
-            print(f"[{client.bot_id}] copy failed for {msg.id}: {e}")
+            print(f"copy failed for {msg.id}: {e}")
 
     if not sent_msgs:
         return await message.reply(
@@ -426,7 +426,7 @@ async def short_url(client: Bot, message: Message, code: str) -> bool:
     try:
         short_link = await get_shortlink(cfg["url"], cfg["api"], link)
     except Exception as e:
-        print(f"[{client.bot_id}] shortlink failed: {e}")
+        print(f"shortlink failed: {e}")
         await message.reply(
             "<b>⚠️ ᴛʜᴇ ʟɪɴᴋ sᴇʀᴠᴇʀ ɪs ᴜɴᴀᴠᴀɪʟᴀʙʟᴇ ʀɪɢʜᴛ ɴᴏᴡ.</b>\n"
             "<i>ᴘʟᴇᴀsᴇ ᴛʀʏ ᴀɢᴀɪɴ ɪɴ ᴀ ғᴇᴡ ᴍɪɴᴜᴛᴇs.</i>",
@@ -686,7 +686,7 @@ async def _send_fallback(client, message):
         return
     client.fallback_log[uid] = now
     client.LOGGER(__name__).info(
-        f"[{client.bot_id}] fallback -> uid={uid} date={message.date} "
+        f"fallback -> uid={uid} date={message.date} "
         f"text={(message.text or '')[:30]!r}")
     await message.reply(await client.resolve_text("fallback_msg"), quote=True)
 
@@ -768,5 +768,5 @@ async def pending_input_handler(client: Bot, message: Message):
                 disable_web_page_preview=True,
             )
         except Exception as e:
-            print(f"[{client.bot_id}] pending panel re-render failed: {e}")
+            print(f"pending panel re-render failed: {e}")
 
