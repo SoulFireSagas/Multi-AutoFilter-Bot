@@ -249,22 +249,7 @@ async def cb_handler(client: Bot, query: CallbackQuery):
                              prefix="rm_prem_", back="p_premium",
                              overflow=("prem_rm", "Send user ID(s), space-separated."))
 
-    if data == "fs_admin_rm":
-        return await _picker(query, client, uid, title="👤 Rᴇᴍᴏᴠᴇ Gʟᴏʙᴀʟ Aᴅᴍɪɴ",
-                             items=await global_list_admins(),
-                             prefix="fs_rm_admin_", back="fs_admin")
-
-    if data == "fs_ban_rm":
-        return await _picker(query, client, uid, title="➖ Gʟᴏʙᴀʟ Uɴʙᴀɴ",
-                             items=await global_list_bans(),
-                             prefix="fs_rm_ban_", back="fs_ban",
-                             overflow=("fs_ban_rm", "Send <code>all</code> or IDs."))
-
-    if data == "fs_prem_rm":
-        return await _picker(query, client, uid, title="💎 Rᴇᴍᴏᴠᴇ Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ",
-                             items=await global_list_premium(),
-                             prefix="fs_rm_prem_", back="fs_prem",
-                             overflow=("fs_prem_rm", "Send user ID(s), space-separated."))
+   
 
     # ── 6. list views ──────────────────────────────────────────
     if data == "p_ban_list":
@@ -274,12 +259,6 @@ async def cb_handler(client: Bot, query: CallbackQuery):
         active = await client.prem.list_premium_users()
         return await _show_list(query, f"💎 Aᴄᴛɪᴠᴇ</b> <code>({client.bot_id})</code><b>",
                                 active, "p_premium", fmt="• {}")
-
-    if data == "fs_ban_list":
-        return await _show_list(query, "🚫 Gʟᴏʙᴀʟ Bᴀɴs", await global_list_bans(), "fs_ban")
-
-    if data == "fs_prem_list":
-        return await _show_list(query, "💎 Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ", await global_list_premium(), "fs_prem")
 
     # ── 7. photo / text / caption resets ───────────────────────
     if data.startswith("p_pic_def_"):
