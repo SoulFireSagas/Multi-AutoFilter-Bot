@@ -11,10 +11,6 @@ from plugins.panel import (
     BAN_SPLIT_LIMIT, PENDING_TTL, _set_pending, safe_edit, back_kb,
     _TEXT_SHORT_TO_KEY,
 )
-from database.fsettings_helper import (
-    global_del_admin, global_del_ban, global_remove_premium,
-    global_list_admins, global_list_bans, global_list_premium,
-)
 from database import gateway
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -49,9 +45,6 @@ _PROMPTS = {
     "p_prem_url":    ("prem_url",    "p_premium",     "<b>✏️ Sᴇᴛ Bᴜʏ URL</b>\n\nSend URL (http(s):// or tg://)."),
     "p_ban_add":     ("ban_add",     "p_bans",        "<b>➕ Bᴀɴ</b>\n\nSend user ID(s), space-separated."),
     "p_prem_add":    ("prem_add",    "p_premium",     "<b>💎 Aᴅᴅ Pʀᴇᴍɪᴜᴍ</b>\n\nSend: <code>user_id value unit</code> (s/m/h/d/y)\n<b>Ex:</b> <code>123456789 30 d</code>"),
-    "fs_admin_add":  ("fs_admin_add","fs_admin",      "<b>👤 Aᴅᴅ Gʟᴏʙᴀʟ Aᴅᴍɪɴ</b>\n\nSend user ID."),
-    "fs_ban_add":    ("fs_ban_add",  "fs_ban",        "<b>➕ Gʟᴏʙᴀʟ Bᴀɴ</b>\n\nSend user ID(s), space-separated."),
-    "fs_prem_add":   ("fs_prem_add", "fs_prem",       "<b>💎 Aᴅᴅ Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ</b>\n\nSend: <code>user_id value unit</code> (s/m/h/d/y)"),
     "p_bypass_set": ("bypass_set", "p_bypass", "<b>⏱ Set Bypass Timings</b>\n\nSend: <code>validity | min_time</code> in seconds\nEx: <code>1800 | 15</code>"),
 }
 
@@ -64,9 +57,6 @@ _EDITS = (
 # tap-to-remove buttons: prefix -> (async remover, toast, panel to re-render)
 # (longest / most specific prefixes first)
 _REMOVERS = (
-    ("fs_rm_admin_", lambda c, t: global_del_admin(t),     "Removed {}",  "fs_admin"),
-    ("fs_rm_ban_",   lambda c, t: global_del_ban(t),       "Unbanned {}", "fs_ban"),
-    ("fs_rm_prem_",  lambda c, t: global_remove_premium(t), "Removed {}", "fs_prem"),
     ("rm_admin_",    lambda c, t: c.db.del_admin(t),       "Removed {}",  "p_admin"),
     ("rm_fsub_",     lambda c, t: c.db.rem_channel(t),     "Removed {}",  "p_fsub"),
     ("rm_ban_",      lambda c, t: c.db.del_ban_user(t),    "Unbanned {}", "p_bans"),
