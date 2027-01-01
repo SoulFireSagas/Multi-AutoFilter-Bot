@@ -592,7 +592,6 @@ async def cc_cmd(client: Bot, message: Message):
         "/help — help list\n\n"
         "<b>— Admin —</b>\n"
         "/settings — open settings panel\n"
-        "/fstgs — global settings (owner only)\n"
         "/cc — this list\n"
         "/img — upload photo/image to ImgBB link\n"
         "/broadcast — normal broadcast\n"
@@ -715,17 +714,10 @@ async def settings_cmd(client: Bot, message: Message):
     await message.reply(text=text, reply_markup=kb, disable_web_page_preview=True)
 
 
-@Bot.on_message(filters.command("fstgs") & filters.private)
-async def fsettings_cmd(client: Bot, message: Message):
-    if message.from_user.id != OWNER_ID:
-        return await message.reply("⛔ Owner only.")
-    from plugins.panel import _fs_main_panel
-    text, kb = await _fs_main_panel(client)
-    await message.reply(text=text, reply_markup=kb, disable_web_page_preview=True)
 
 
 @Bot.on_message(filters.private & (filters.text | filters.photo) & ~filters.command([
-    "start", "help", "settings", "fstgs", "request", "profile", "cc",
+    "start", "help", "settings", "request", "profile", "cc",
     "broadcast", "pbroadcast", "dbroadcast", "fbroadcast", "fdbroadcast",
     "batch", "genlink", "custom_batch", "gl", "gl1", "spoiler", "hidespoiler",
 ]))
