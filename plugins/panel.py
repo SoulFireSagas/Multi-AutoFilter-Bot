@@ -16,11 +16,7 @@ from pyrogram.enums import MessageEntityType as E
 from bot import Bot
 from config import OWNER_ID, IMGBB_API_KEY, _DEFAULTS
 from helper_func import get_exp_time, get_readable_time, admin
-from database.fsettings_helper import (
-    global_add_admin, global_del_admin, global_list_admins,
-    global_add_ban, global_del_ban, global_list_bans,
-    global_add_premium, global_remove_premium, global_list_premium,
-)
+
 
 
 PENDING_TTL = 30
@@ -562,68 +558,6 @@ async def _stats_panel(client):
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  /fstgs  — GLOBAL PANEL (owner only)
-# ═══════════════════════════════════════════════════════════════════════
-async def _fs_main_panel(client):
-    text = (
-        "<b>🌐 Gʟᴏʙᴀʟ Sᴇᴛᴛɪɴɢs</b>\n\n"
-        "<blockquote>Wʀɪᴛᴇs ᴛᴏ <b>ALL ʙᴏᴛs</b>. Oᴡɴᴇʀ ᴏɴʟʏ.</blockquote>"
-    )
-    kb = [
-        [InlineKeyboardButton("👤 Aᴅᴍɪɴs", callback_data="fs_admin"),
-         InlineKeyboardButton("🚫 Bᴀɴs",   callback_data="fs_ban"),
-         InlineKeyboardButton("💎 Pʀᴇᴍ",   callback_data="fs_prem")],
-        [InlineKeyboardButton("✖ Cʟᴏsᴇ", callback_data="close")],
-    ]
-    return text, InlineKeyboardMarkup(kb)
-
-
-async def _fs_admins_panel(client):
-    admins = await global_list_admins()
-    body = "\n".join(f"• <code>{a}</code>" for a in admins) or "<i>— none —</i>"
-    text = (
-        f"<b>👤 Gʟᴏʙᴀʟ Aᴅᴍɪɴs ({len(admins)})</b>\n\n"
-        f"<blockquote>{body}</blockquote>"
-    )
-    kb = [
-        [InlineKeyboardButton("➕ Aᴅᴅ", callback_data="fs_admin_add"),
-         InlineKeyboardButton("➖ Rᴇᴍ", callback_data="fs_admin_rm")],
-        [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="fs_main")],
-    ]
-    return text, InlineKeyboardMarkup(kb)
-
-
-async def _fs_bans_panel(client):
-    bans = await global_list_bans()
-    text = (
-        f"<b>🚫 Gʟᴏʙᴀʟ Bᴀɴs ({len(bans)})</b>\n\n"
-        f"<blockquote>Bᴀɴɴᴇᴅ ᴏɴ <b>ALL ʙᴏᴛs</b>.</blockquote>"
-    )
-    kb = [
-        [InlineKeyboardButton("📄 Lɪsᴛ", callback_data="fs_ban_list"),
-         InlineKeyboardButton("➕ Bᴀɴ", callback_data="fs_ban_add"),
-         InlineKeyboardButton("➖ Uɴʙᴀɴ", callback_data="fs_ban_rm")],
-        [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="fs_main")],
-    ]
-    return text, InlineKeyboardMarkup(kb)
-
-
-async def _fs_premium_panel(client):
-    prem = await global_list_premium()
-    text = (
-        f"<b>💎 Gʟᴏʙᴀʟ Pʀᴇᴍɪᴜᴍ ({len(prem)})</b>\n\n"
-        f"<blockquote>Pʀᴇᴍɪᴜᴍ ᴏɴ <b>ALL ʙᴏᴛs</b>.</blockquote>"
-    )
-    kb = [
-        [InlineKeyboardButton("📄 Lɪsᴛ", callback_data="fs_prem_list"),
-         InlineKeyboardButton("➕ Aᴅᴅ", callback_data="fs_prem_add"),
-         InlineKeyboardButton("➖ Rᴇᴍ", callback_data="fs_prem_rm")],
-        [InlineKeyboardButton("« ʙᴀᴄᴋ", callback_data="fs_main")],
-    ]
-    return text, InlineKeyboardMarkup(kb)
-
-
-# ═══════════════════════════════════════════════════════════════════════
 #  BYPASS detector and stoper
 # ═══════════════════════════════════════════════════════════════════════
 async def _bypass_panel(client):
@@ -660,19 +594,6 @@ async def _h_bypass_set(client, message, text, extra):
     await client.db.set_bypass_ttl(ttl)
     await client.db.set_bypass_min_seconds(min_s)
     return True, f"✅ Validity <code>{ttl}s</code>, min time <code>{min_s}s</code>.", "p_bypass"
-
-# ═══════════════════════════════════════════════════════════════════════
-#  HELPERS for global-ban skip logic (M6)
-# ═══════════════════════════════════════════════════════════════════════
-async def _is_privileged_anywhere(user_id: int) -> bool:
-    """True if the user is the owner, an admin on ANY bot, or premium on ANY bot."""
-    if user_id == OWNER_ID:
-        return True
-    if user_id in (await global_list_admins()):
-        return True
-    if user_id in (await global_list_premium()):
-        return True
-    return False
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -860,22 +781,6 @@ async def _h_prem_add(client, message, text, extra):
     return True, f"✅ <code>{p[0]}</code> premium until <code>{exp}</code>.", "p_premium"
 
 
-async def _h_fs_prem_add(client, message, text, extra):
-    p = _parse_prem(text)
-    if not p:
-        return False, _BAD_PREM, "fs_prem"
-    results = await global_add_premium(*p)
-    return True, f"✅ <code>{p[0]}</code> premium globally on: {', '.join(b for b, _ in results)}.", "fs_prem"
-
-
-async def _h_fs_admin_add(client, message, text, extra):
-    uid = _valid_uid(text)
-    if uid is None:
-        return False, "❌ Invalid user ID.", "fs_admin"
-    await global_add_admin(uid)
-    return True, f"✅ Global admin <code>{uid}</code> added.", "fs_admin"
-
-
 async def _h_pic_edit(client, message, text, extra):
     key = extra.get("key")
     back = f"p_pic_detail_{key}"
@@ -931,22 +836,12 @@ _PENDING = {
     "prem_add":    _h_prem_add,
     "pic_edit":    _h_pic_edit,
     "txt_edit":    _h_txt_edit,
-    "fs_admin_add": _h_fs_admin_add,
-    "fs_prem_add": _h_fs_prem_add,
-
     "ban_add": _ban_add(_is_protected,
                         lambda c, u: c.db.add_ban_user(u), "p_bans", "Banned"),
-    "fs_ban_add": _ban_add(lambda c, u: _is_privileged_anywhere(u),
-                           lambda c, u: global_add_ban(u), "fs_ban", "Globally banned"),
-
     "unban_all": _unban(lambda c: c.db.get_ban_users(), lambda c, u: c.db.del_ban_user(u),
                         "p_bans", "Ban", exists=lambda c, u: c.db.ban_user_exist(u)),
-    "fs_ban_rm": _unban(lambda c: global_list_bans(), lambda c, u: global_del_ban(u),
-                        "fs_ban", "Global ban"),
-
     "prem_rm":    _prem_remove(lambda c, u: c.prem.is_premium_user(u),
                                lambda c, u: c.prem.remove_premium(u), "p_premium", "Premium"),
-    "fs_prem_rm": _prem_remove(None, lambda c, u: global_remove_premium(u), "fs_prem", "Global"),
     "bypass_set": _h_bypass_set,
 }
 
@@ -976,11 +871,7 @@ _PANELS = {
     "p_photo":        _photo_panel,
     "p_text":         _text_panel,
     "p_stats":        _stats_panel,
-    "fs_main":        _fs_main_panel,
-    "fs_admin":       _fs_admins_panel,
-    "fs_ban":         _fs_bans_panel,
-    "fs_prem":        _fs_premium_panel,
-    "p_bypass": _bypass_panel,
+    "p_bypass":       _bypass_panel,
 
 }
 _PANEL_PREFIXES = {                      # prefix -> panel(client, suffix)
