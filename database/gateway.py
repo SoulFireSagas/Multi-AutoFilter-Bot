@@ -25,10 +25,10 @@ async def protect(client, user_id, url, premium_url) -> str:
     cfg = await client.db.get_bypass_cfg()
     if not cfg["gateway"]:
         return url
-    return await wrap(client.bot_id, user_id, url, premium_url, cfg["token_ttl"])
+    return await wrap(user_id, url, premium_url, cfg["token_ttl"])
 
 
-async def wrap(bot_id, user_id, url, premium_url, ttl) -> str:
+async def wrap(user_id, url, premium_url, ttl) -> str:
     """Return a gateway link for `url`, or `url` itself if the gateway isn't configured."""
     global _indexed
     if not ready():
@@ -40,7 +40,7 @@ async def wrap(bot_id, user_id, url, premium_url, ttl) -> str:
     token = secrets.token_urlsafe(24)
     now = _now()
     await _col().insert_one({
-        "_id": token, "bot_id": bot_id, "user_id": int(user_id), "url": url,
+        "_id": token, "user_id": int(user_id), "url": url,
         "premium_url": premium_url, "created_at": now,
         "expires_at": now + timedelta(seconds=int(ttl)),
         "status": "active", "used_at": None,
